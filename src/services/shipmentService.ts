@@ -6,13 +6,51 @@ import type {
 
 const API_BASE_URL = "https://localhost:7156/api/shipment";
 
+export class ApiError extends Error {
+  status: number;
+
+  constructor(message: string, status: number) {
+    super(message);
+    this.name = "ApiError";
+    this.status = status;
+  }
+}
+
+async function getErrorMessage(response: Response): Promise<string> {
+  const defaultMessage = "Error inesperado al procesar la solicitud";
+
+  try {
+    const data = await response.json();
+
+    return (
+      data?.detail ||
+      data?.title ||
+      data?.message ||
+      data?.errors?.NewStatus?.[0] ||
+      data?.errors?.Status?.[0] ||
+      data?.errors?.[0] ||
+      defaultMessage
+    );
+  } catch {
+    try {
+      const text = await response.text();
+      return text || defaultMessage;
+    } catch {
+      return defaultMessage;
+    }
+  }
+}
+
 export const getShipments = async (
   status?: ShipmentStatus,
 ): Promise<ShipmentDto[]> => {
-  const url = status ? `${API_BASE_URL}?status=${status}` : API_BASE_URL;
+  const url =
+    status !== undefined ? `${API_BASE_URL}?status=${status}` : API_BASE_URL;
 
   const response = await fetch(url);
-  if (!response.ok) throw new Error("Error al obtener los envíos");
+  if (!response.ok) {
+    throw new ApiError("Error al obtener los envíos", response.status);
+  }
 
   return response.json();
 };
@@ -21,7 +59,10 @@ export const getShipmentByTrackingNumber = async (
   trackingNumber: string,
 ): Promise<ShipmentDto> => {
   const response = await fetch(`${API_BASE_URL}/${trackingNumber}`);
-  if (!response.ok) throw new Error("Envío no encontrado");
+  if (!response.ok) {
+    const message = await getErrorMessage(response);
+    throw new ApiError(message, response.status);
+  }
 
   return response.json();
 };
@@ -35,7 +76,11 @@ export const createShipment = async (
     body: JSON.stringify(data),
   });
 
-  if (!response.ok) throw new Error("Error al crear el envío");
+  if (!response.ok) {
+    const message = await getErrorMessage(response);
+    throw new ApiError(message, response.status);
+  }
+
   return response.json();
 };
 
@@ -49,5 +94,8 @@ export const updateShipmentStatus = async (
     body: JSON.stringify(newStatus),
   });
 
-  if (!response.ok) throw new Error("Error al actualizar el estado");
+  if (!response.ok) {
+    const message = await getErrorMessage(response);
+    throw new ApiError(message, response.status);
+  }
 };
