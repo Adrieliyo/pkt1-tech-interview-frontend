@@ -7,6 +7,13 @@ const ShipmentList: React.FC = () => {
   const [loading, setLoading] = useState<boolean>(true);
   const [error, setError] = useState<string | null>(null);
 
+  const shipmentStatusLabel: Record<number, string> = {
+    0: "Recolectado",
+    1: "En tránsito",
+    2: "Entregado",
+    3: "Cancelado",
+  };
+
   useEffect(() => {
     // Función asíncrona dentro del useEffect para llamar a la API
     const fetchShipments = async () => {
@@ -43,7 +50,7 @@ const ShipmentList: React.FC = () => {
             <tr key={shipment.id}>
               <td>{shipment.trackingNumber}</td>
               <td>{shipment.recipient}</td>
-              <td>{shipment.status}</td>
+              <td>{shipmentStatusLabel[shipment.status] ?? "Unknown"}</td>
               <td>{new Date(shipment.createdAt).toLocaleDateString()}</td>
             </tr>
           ))}

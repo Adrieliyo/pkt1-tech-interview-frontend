@@ -1,8 +1,4 @@
-export type ShipmentStatus =
-  | "Created"
-  | "InTransit"
-  | "Delivered"
-  | "Cancelled";
+export type ShipmentStatus = 0 | 1 | 2 | 3;
 
 export interface ShipmentDto {
   id: number;

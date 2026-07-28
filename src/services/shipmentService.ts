@@ -1,5 +1,3 @@
-// services/shipmentService.ts
-// services/shipmentService.ts
 import type {
   ShipmentDto,
   CreateShipmentDto,
