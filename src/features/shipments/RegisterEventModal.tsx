@@ -1,19 +1,19 @@
 import { useEffect, useState } from "react";
 import { X } from "lucide-react";
-import type { ShipmentDto } from "../types/shipment";
+import type { ShipmentDto } from "../../types/shipment";
 import type {
   RegisterableEventType,
   ShipmentEventDto,
-} from "../types/shipmentEvent";
+} from "../../types/shipmentEvent";
 import {
   SHIPMENT_EVENT_TYPE_LABEL,
   getRegisterableEventTypes,
-} from "../types/shipmentEvent";
-import type { UserSessionDto } from "../types/auth";
-import { canViewEmployees } from "../types/auth";
-import type { EmployeeDto } from "../types/employee";
-import { registerEvent, ApiError } from "../services/shipmentEventService";
-import { getDrivers, ApiError as EmployeeApiError } from "../services/employeeService";
+} from "../../types/shipmentEvent";
+import type { UserSessionDto } from "../../types/auth";
+import { canViewEmployees } from "../../types/auth";
+import type { EmployeeDto } from "../../types/employee";
+import { registerEvent, ApiError } from "../../services/shipmentEventService";
+import { getDrivers, ApiError as EmployeeApiError } from "../../services/employeeService";
 
 type RegisterEventModalProps = {
   isOpen: boolean;

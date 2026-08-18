@@ -1,10 +1,10 @@
 import { createBrowserRouter, RouterProvider } from "react-router-dom";
 import { SessionProvider } from "../context/SessionContext";
-import { ProtectedRoute } from "../components/layout/ProtectedRoute";
+import { ProtectedRoute } from "./ProtectedRoute";
 import { AuthenticatedLayout } from "./layouts/AuthenticatedLayout";
-import { LoginPage } from "./routes/LoginPage";
-import { HomePage } from "./routes/HomePage";
-import ShipmentList from "../components/ShipmentList";
+import { LoginPage } from "../features/auth/LoginPage";
+import { HomePage } from "../features/home/HomePage";
+import ShipmentList from "../features/shipments/ShipmentList";
 
 const router = createBrowserRouter([
   {

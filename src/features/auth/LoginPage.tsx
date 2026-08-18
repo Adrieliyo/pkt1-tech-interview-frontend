@@ -1,6 +1,6 @@
 import { Navigate } from "react-router-dom";
 import { useSession } from "../../hooks/useSession";
-import { LoginForm } from "../../components/auth/LoginForm";
+import { LoginForm } from "./LoginForm";
 import { Alert, AlertDescription } from "../../components/ui/alert";
 
 export function LoginPage() {

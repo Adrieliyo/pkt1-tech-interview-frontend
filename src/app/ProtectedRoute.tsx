@@ -1,6 +1,6 @@
 import { Navigate, Outlet } from "react-router-dom";
-import { useSession } from "../../hooks/useSession";
-import { Skeleton } from "../ui/skeleton";
+import { useSession } from "../hooks/useSession";
+import { Skeleton } from "../components/ui/skeleton";
 
 export function ProtectedRoute() {
   const { session, isLoading } = useSession();

@@ -1,6 +1,6 @@
 import { X } from "lucide-react";
-import type { ShipmentDto, ShipmentStatus } from "../types/shipment";
-import { SHIPMENT_STATUS_LABEL, getValidNextStatuses } from "../types/shipment";
+import type { ShipmentDto, ShipmentStatus } from "../../types/shipment";
+import { SHIPMENT_STATUS_LABEL, getValidNextStatuses } from "../../types/shipment";
 
 type ShipEditModalProps = {
   isOpen: boolean;

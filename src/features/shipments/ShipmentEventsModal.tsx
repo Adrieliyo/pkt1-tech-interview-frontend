@@ -1,13 +1,13 @@
 import { useEffect, useState } from "react";
 import { X } from "lucide-react";
-import type { ShipmentDto } from "../types/shipment";
-import { SHIPMENT_STATUS_NAME_LABEL } from "../types/shipment";
-import type { ShipmentEventDto } from "../types/shipmentEvent";
+import type { ShipmentDto } from "../../types/shipment";
+import { SHIPMENT_STATUS_NAME_LABEL } from "../../types/shipment";
+import type { ShipmentEventDto } from "../../types/shipmentEvent";
 import {
   SHIPMENT_EVENT_TYPE_LABEL,
   DELIVERY_FAILURE_REASON_LABEL,
-} from "../types/shipmentEvent";
-import { getEventsByShipment, ApiError } from "../services/shipmentEventService";
+} from "../../types/shipmentEvent";
+import { getEventsByShipment, ApiError } from "../../services/shipmentEventService";
 
 type ShipmentEventsModalProps = {
   isOpen: boolean;

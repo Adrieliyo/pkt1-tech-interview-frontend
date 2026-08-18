@@ -13,29 +13,29 @@ import {
   getShipmentByTrackingNumber,
   getShipments,
   updateShipmentStatus,
-} from "../services/shipmentService";
-import type { ShipmentDto, ShipmentStatus } from "../types/shipment";
+} from "../../services/shipmentService";
+import type { ShipmentDto, ShipmentStatus } from "../../types/shipment";
 import {
   SHIPMENT_STATUS_LABEL,
   SHIPMENT_STATUS_NAME_TO_VALUE,
   SHIPMENT_STATUS_OPTIONS,
-} from "../types/shipment";
-import type { ShipmentEventDto } from "../types/shipmentEvent";
+} from "../../types/shipment";
+import type { ShipmentEventDto } from "../../types/shipmentEvent";
 import { ShipEditModal } from "./ShipEditModal";
 import { ShipmentCreateModal } from "./ShipmentCreateModal";
 import { ShipmentEventsModal } from "./ShipmentEventsModal";
 import { RegisterEventModal } from "./RegisterEventModal";
-import { Pagination } from "./Pagination";
-import { Select } from "./Select";
-import { Button } from "./ui/button";
+import { Pagination } from "../../components/Pagination";
+import { Select } from "../../components/Select";
+import { Button } from "../../components/ui/button";
 import {
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuItem,
   DropdownMenuTrigger,
-} from "./ui/dropdown-menu";
-import { useSession } from "../hooks/useSession";
-import { canManageShipments } from "../types/auth";
+} from "../../components/ui/dropdown-menu";
+import { useSession } from "../../hooks/useSession";
+import { canManageShipments } from "../../types/auth";
 
 const PAGE_SIZE = DEFAULT_PAGE_SIZE;
 const SEARCH_DEBOUNCE_MS = 400;
