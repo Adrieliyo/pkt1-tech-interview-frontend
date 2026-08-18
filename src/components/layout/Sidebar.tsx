@@ -69,8 +69,8 @@ export function AppSidebar() {
     <SidebarPrimitive collapsible="icon">
       <SidebarHeader>
         <div className="px-2 py-1.5 group-data-[collapsible=icon]:hidden">
-          <p className="text-sm font-semibold text-sidebar-foreground">
-            ShipmentTracker
+          <p className="text-lg font-semibold text-sidebar-foreground">
+            Shipment Tracker v1
           </p>
         </div>
       </SidebarHeader>

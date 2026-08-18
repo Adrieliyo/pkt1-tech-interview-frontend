@@ -1,3 +1,5 @@
+import { X } from "lucide-react";
+
 type ShipmentCreateModalProps = {
   isOpen: boolean;
   recipient: string;
@@ -36,9 +38,10 @@ export function ShipmentCreateModal({
           <button
             type="button"
             onClick={onClose}
-            className="rounded-lg px-3 py-2 text-sm text-slate-500 transition-colors hover:bg-slate-100 hover:text-slate-700"
+            aria-label="Cerrar"
+            className="rounded-lg p-2 text-slate-500 transition-colors hover:bg-slate-100 hover:text-slate-700"
           >
-            Cerrar
+            <X className="size-5" />
           </button>
         </div>
 

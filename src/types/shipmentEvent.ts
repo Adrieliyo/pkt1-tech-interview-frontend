@@ -1,4 +1,5 @@
 import type { ShipmentStatusName } from "./shipment";
+import type { Role } from "./auth";
 
 // Mirrors ShipmentTracker.Core/Enums/ShipmentEventType.cs — persisted/serialized as string.
 export type ShipmentEventType =
@@ -53,4 +54,35 @@ export interface ShipmentEventDto {
   occurredAt: string;
   createdAt: string;
   deliveryAttempt: DeliveryAttemptDetailDto | null;
+}
+
+// The generic register-event endpoint (POST /api/shipments/{id}/events) rejects OrderConverted
+// (internal-only, written by order conversion) and DeliveryAttempted (its own dedicated endpoint)
+// — see ShipmentTracker.Services/Validators/ShipmentEvents/RegisterEventDtoValidator.cs.
+export type RegisterableEventType = Extract<
+  ShipmentEventType,
+  "OutForDelivery" | "ReceivedAtBranch" | "DepartedFromBranch" | "InTransit"
+>;
+
+// Mirrors ShipmentTracker.Core/DTOs/ShipmentEvents/RegisterEventDto.cs
+export interface RegisterEventDto {
+  eventType: RegisterableEventType;
+  employeeId: number | null;
+  locationLabel: string | null;
+  notes: string | null;
+  occurredAt: string;
+}
+
+/**
+ * Mirrors ShipmentEventService.WarehouseStaffAllowedTypes / RegisterEventAsync's role gate:
+ * WarehouseStaff can only register the three warehouse event types, never OutForDelivery.
+ * All other roles that can reach this screen (BranchManager, Operator, SuperAdmin) may register
+ * any of the four registerable types.
+ */
+export function getRegisterableEventTypes(role: Role): RegisterableEventType[] {
+  if (role === "WarehouseStaff") {
+    return ["ReceivedAtBranch", "DepartedFromBranch", "InTransit"];
+  }
+
+  return ["OutForDelivery", "ReceivedAtBranch", "DepartedFromBranch", "InTransit"];
 }

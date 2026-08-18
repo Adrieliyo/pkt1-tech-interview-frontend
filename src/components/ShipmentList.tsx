@@ -1,5 +1,12 @@
 import React, { useEffect, useState } from "react";
 import {
+  CirclePlus,
+  History,
+  MoreVertical,
+  PackagePlus,
+  RefreshCw,
+} from "lucide-react";
+import {
   ApiError,
   createShipment,
   DEFAULT_PAGE_SIZE,
@@ -10,13 +17,23 @@ import {
 import type { ShipmentDto, ShipmentStatus } from "../types/shipment";
 import {
   SHIPMENT_STATUS_LABEL,
+  SHIPMENT_STATUS_NAME_TO_VALUE,
   SHIPMENT_STATUS_OPTIONS,
 } from "../types/shipment";
+import type { ShipmentEventDto } from "../types/shipmentEvent";
 import { ShipEditModal } from "./ShipEditModal";
 import { ShipmentCreateModal } from "./ShipmentCreateModal";
 import { ShipmentEventsModal } from "./ShipmentEventsModal";
+import { RegisterEventModal } from "./RegisterEventModal";
 import { Pagination } from "./Pagination";
 import { Select } from "./Select";
+import { Button } from "./ui/button";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from "./ui/dropdown-menu";
 import { useSession } from "../hooks/useSession";
 import { canManageShipments } from "../types/auth";
 
@@ -49,6 +66,11 @@ const ShipmentList: React.FC = () => {
   const [eventsShipment, setEventsShipment] = useState<ShipmentDto | null>(
     null,
   );
+
+  const [isRegisterEventModalOpen, setIsRegisterEventModalOpen] =
+    useState(false);
+  const [registerEventShipment, setRegisterEventShipment] =
+    useState<ShipmentDto | null>(null);
 
   const [statusFilter, setStatusFilter] = useState<ShipmentStatus | "all">(
     "all",
@@ -148,6 +170,29 @@ const ShipmentList: React.FC = () => {
     setEventsShipment(null);
   };
 
+  const handleOpenRegisterEventModal = (shipment: ShipmentDto) => {
+    setRegisterEventShipment(shipment);
+    setIsRegisterEventModalOpen(true);
+  };
+
+  const handleCloseRegisterEventModal = () => {
+    setIsRegisterEventModalOpen(false);
+    setRegisterEventShipment(null);
+  };
+
+  const handleEventRegistered = (event: ShipmentEventDto) => {
+    setShipments((current) =>
+      current.map((shipment) =>
+        shipment.id === event.shipmentId
+          ? {
+              ...shipment,
+              status: SHIPMENT_STATUS_NAME_TO_VALUE[event.statusSnapshot],
+            }
+          : shipment,
+      ),
+    );
+  };
+
   const handleSaveStatus = async () => {
     if (!selectedShipment) return;
 
@@ -231,18 +276,51 @@ const ShipmentList: React.FC = () => {
 
   return (
     <div className="mx-auto max-w-6xl px-4 py-10">
-      <div className="mb-6 flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
-        <div>
-          <h2 className="text-2xl font-semibold tracking-tight text-slate-900">
-            Lista de Envíos
-          </h2>
-          <p className="mt-1 text-sm text-slate-500">
-            Consulta y filtra cada envío.
-          </p>
+      <div className="mb-2">
+        <h2 className="text-2xl font-semibold tracking-tight text-slate-900">
+          Envíos
+        </h2>
+        <p className="mt-1 text-sm text-slate-500">
+          Consulta y filtra cada envío.
+        </p>
+      </div>
+
+      <div className="mb-6 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-end">
+        <div className="relative w-full sm:w-60">
+          <svg
+            xmlns="http://www.w3.org/2000/svg"
+            viewBox="0 0 20 20"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="1.8"
+            strokeLinecap="round"
+            strokeLinejoin="round"
+            className="pointer-events-none absolute left-3.5 top-1/2 h-4.5 w-4.5 -translate-y-1/2 text-slate-400"
+          >
+            <circle cx="9" cy="9" r="6.5" />
+            <path d="m17.5 17.5-4.3-4.3" />
+          </svg>
+
+          <input
+            type="text"
+            value={trackingSearch}
+            onChange={(e) => setTrackingSearch(e.target.value)}
+            placeholder="Buscar por número de guía..."
+            className="h-11 w-full rounded-xl border border-slate-300 bg-white py-2.5 pl-10 pr-4 text-sm text-slate-700 shadow-sm outline-none transition focus:border-slate-400"
+          />
         </div>
 
-        <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
-          <div className="relative w-full sm:w-60">
+        <Select
+          className="sm:w-56"
+          value={statusFilter === "all" ? "all" : String(statusFilter)}
+          onChange={(value) => {
+            setStatusFilter(
+              value === "all" ? "all" : (Number(value) as ShipmentStatus),
+            );
+            setPage(1);
+          }}
+          aria-label="Filtrar por estado"
+          icon={
             <svg
               xmlns="http://www.w3.org/2000/svg"
               viewBox="0 0 20 20"
@@ -251,64 +329,30 @@ const ShipmentList: React.FC = () => {
               strokeWidth="1.8"
               strokeLinecap="round"
               strokeLinejoin="round"
-              className="pointer-events-none absolute left-3.5 top-1/2 h-4.5 w-4.5 -translate-y-1/2 text-slate-400"
+              className="h-4.5 w-4.5"
             >
-              <circle cx="9" cy="9" r="6.5" />
-              <path d="m17.5 17.5-4.3-4.3" />
+              <path d="M3 4.5h14M6 10h8M8.5 15.5h3" />
             </svg>
+          }
+          options={[
+            { value: "all", label: "Filtrar por estado" },
+            ...SHIPMENT_STATUS_OPTIONS.map((option) => ({
+              value: String(option.value),
+              label: option.label,
+            })),
+          ]}
+        />
 
-            <input
-              type="text"
-              value={trackingSearch}
-              onChange={(e) => setTrackingSearch(e.target.value)}
-              placeholder="Buscar por número de guía..."
-              className="h-11 w-full rounded-xl border border-slate-300 bg-white py-2.5 pl-10 pr-4 text-sm text-slate-700 shadow-sm outline-none transition focus:border-slate-400"
-            />
-          </div>
-
-          <Select
-            className="sm:w-56"
-            value={statusFilter === "all" ? "all" : String(statusFilter)}
-            onChange={(value) => {
-              setStatusFilter(
-                value === "all" ? "all" : (Number(value) as ShipmentStatus),
-              );
-              setPage(1);
-            }}
-            aria-label="Filtrar por estado"
-            icon={
-              <svg
-                xmlns="http://www.w3.org/2000/svg"
-                viewBox="0 0 20 20"
-                fill="none"
-                stroke="currentColor"
-                strokeWidth="1.8"
-                strokeLinecap="round"
-                strokeLinejoin="round"
-                className="h-4.5 w-4.5"
-              >
-                <path d="M3 4.5h14M6 10h8M8.5 15.5h3" />
-              </svg>
-            }
-            options={[
-              { value: "all", label: "Filtrar por estado" },
-              ...SHIPMENT_STATUS_OPTIONS.map((option) => ({
-                value: String(option.value),
-                label: option.label,
-              })),
-            ]}
-          />
-
-          {canManage ? (
-            <button
-              type="button"
-              onClick={handleOpenCreateModal}
-              className="rounded-xl bg-slate-900 px-4 py-2.5 text-sm font-medium text-white transition hover:bg-slate-700"
-            >
-              Nuevo envío
-            </button>
-          ) : null}
-        </div>
+        {canManage ? (
+          <button
+            type="button"
+            onClick={handleOpenCreateModal}
+            className="inline-flex h-11 items-center gap-2 rounded-xl bg-slate-900 px-4 text-sm font-medium text-white transition hover:bg-slate-700"
+          >
+            <PackagePlus className="size-4" />
+            Nuevo envío
+          </button>
+        ) : null}
       </div>
 
       <div className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
@@ -333,8 +377,8 @@ const ShipmentList: React.FC = () => {
                   <th className="px-6 py-4 text-xs font-semibold uppercase tracking-wide text-slate-500">
                     Fecha creación
                   </th>
-                  <th className="px-6 py-4 text-xs font-semibold uppercase tracking-wide text-slate-500">
-                    Acción
+                  <th className="w-12 px-3 py-4">
+                    <span className="sr-only">Acciones</span>
                   </th>
                 </tr>
               </thead>
@@ -363,26 +407,49 @@ const ShipmentList: React.FC = () => {
                       {new Date(shipment.createdAt).toLocaleDateString()}
                     </td>
 
-                    <td className="whitespace-nowrap px-6 py-4 text-sm">
-                      <div className="flex items-center gap-2">
-                        <button
-                          type="button"
-                          onClick={() => handleOpenEventsModal(shipment)}
-                          className="rounded-lg border border-slate-300 px-4 py-2 text-sm font-medium text-slate-700 transition-colors hover:bg-slate-100"
+                    <td className="whitespace-nowrap px-3 py-4 text-sm">
+                      <DropdownMenu>
+                        <DropdownMenuTrigger
+                          render={
+                            <Button
+                              variant="ghost"
+                              size="icon"
+                              aria-label="Acciones del envío"
+                            />
+                          }
                         >
-                          Detalles
-                        </button>
-
-                        {canManage ? (
-                          <button
-                            type="button"
+                          <MoreVertical className="size-4" />
+                        </DropdownMenuTrigger>
+                        <DropdownMenuContent
+                          align="end"
+                          className="min-w-56 p-1.5"
+                        >
+                          <DropdownMenuItem
+                            disabled={!canManage}
                             onClick={() => handleOpenEditModal(shipment)}
-                            className="rounded-lg border border-slate-300 px-4 py-2 text-sm font-medium text-slate-700 transition-colors hover:bg-slate-100"
+                            className="gap-2.5 px-2.5 py-2 text-[0.85rem]"
                           >
-                            Editar
-                          </button>
-                        ) : null}
-                      </div>
+                            <RefreshCw />
+                            Modificar estado del envío
+                          </DropdownMenuItem>
+                          <DropdownMenuItem
+                            onClick={() => handleOpenEventsModal(shipment)}
+                            className="gap-2.5 px-2.5 py-2 text-[0.85rem]"
+                          >
+                            <History />
+                            Mostrar historial del envío
+                          </DropdownMenuItem>
+                          <DropdownMenuItem
+                            onClick={() =>
+                              handleOpenRegisterEventModal(shipment)
+                            }
+                            className="gap-2.5 px-2.5 py-2 text-[0.85rem]"
+                          >
+                            <CirclePlus />
+                            Agregar nuevo evento
+                          </DropdownMenuItem>
+                        </DropdownMenuContent>
+                      </DropdownMenu>
                     </td>
                   </tr>
                 ))}
@@ -424,6 +491,16 @@ const ShipmentList: React.FC = () => {
         shipment={eventsShipment}
         onClose={handleCloseEventsModal}
       />
+
+      {session ? (
+        <RegisterEventModal
+          isOpen={isRegisterEventModalOpen}
+          shipment={registerEventShipment}
+          session={session}
+          onClose={handleCloseRegisterEventModal}
+          onRegistered={handleEventRegistered}
+        />
+      ) : null}
     </div>
   );
 };

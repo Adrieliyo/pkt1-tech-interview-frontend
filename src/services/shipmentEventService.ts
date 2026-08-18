@@ -1,4 +1,4 @@
-import type { ShipmentEventDto } from "../types/shipmentEvent";
+import type { RegisterEventDto, ShipmentEventDto } from "../types/shipmentEvent";
 import { API_BASE_URL as API_ROOT, ApiError, throwIfNotOk } from "./apiClient";
 
 // Note: this backend controller is mounted at /api/shipments (plural), unlike
@@ -13,6 +13,22 @@ export const getEventsByShipment = async (
 ): Promise<ShipmentEventDto[]> => {
   const response = await fetch(`${API_BASE_URL}/${shipmentId}/events`, {
     credentials: "include",
+  });
+
+  await throwIfNotOk(response);
+
+  return response.json();
+};
+
+export const registerEvent = async (
+  shipmentId: number,
+  dto: RegisterEventDto,
+): Promise<ShipmentEventDto> => {
+  const response = await fetch(`${API_BASE_URL}/${shipmentId}/events`, {
+    method: "POST",
+    credentials: "include",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(dto),
   });
 
   await throwIfNotOk(response);

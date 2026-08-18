@@ -80,3 +80,16 @@ export const SHIPMENT_STATUS_NAME_LABEL: Record<ShipmentStatusName, string> = {
   Delivered: SHIPMENT_STATUS_LABEL[3],
   Cancelled: SHIPMENT_STATUS_LABEL[4],
 };
+
+// Reverse of the numeric enum above — used to reconcile a shipment's local status after an
+// action that only returns a string status name (e.g. a ShipmentEventDto.statusSnapshot).
+export const SHIPMENT_STATUS_NAME_TO_VALUE: Record<
+  ShipmentStatusName,
+  ShipmentStatus
+> = {
+  Collected: 0,
+  InTransit: 1,
+  OutForDelivery: 2,
+  Delivered: 3,
+  Cancelled: 4,
+};

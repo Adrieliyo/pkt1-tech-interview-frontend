@@ -57,6 +57,22 @@ export const SIDEBAR_MODULES_BY_ROLE: Record<Role, ModuleId[]> = {
   Driver: [],
 };
 
+/**
+ * Mirrors the backend's actual authorization behavior for
+ * PATCH /api/shipment/{trackingNumber}/status: `[Authorize(Roles = "BranchManager")]`, but
+ * SuperAdmin bypasses every role check via the backend's custom SuperAdminAuthorizationHandler
+ * (Program.cs) — so SuperAdmin can manage shipment status too, not just BranchManager.
+ */
 export function canManageShipments(role: Role): boolean {
-  return role === "BranchManager";
+  return role === "BranchManager" || role === "SuperAdmin";
+}
+
+/**
+ * Mirrors EmployeeController's class-level `[Authorize(Roles = Roles.BranchManager)]` (backend
+ * repo) — only BranchManager and SuperAdmin (via the same role-check bypass as
+ * canManageShipments) can query the employee directory. Operator/WarehouseStaff can register a
+ * shipment event but cannot look up a driver by name — they must enter an employee ID manually.
+ */
+export function canViewEmployees(role: Role): boolean {
+  return role === "BranchManager" || role === "SuperAdmin";
 }

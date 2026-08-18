@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { X } from "lucide-react";
 import type { ShipmentDto } from "../types/shipment";
 import { SHIPMENT_STATUS_NAME_LABEL } from "../types/shipment";
 import type { ShipmentEventDto } from "../types/shipmentEvent";
@@ -69,9 +70,10 @@ export function ShipmentEventsModal({
           <button
             type="button"
             onClick={onClose}
-            className="rounded-lg px-3 py-2 text-sm text-slate-500 transition-colors hover:bg-slate-100 hover:text-slate-700"
+            aria-label="Cerrar"
+            className="rounded-lg p-2 text-slate-500 transition-colors hover:bg-slate-100 hover:text-slate-700"
           >
-            Cerrar
+            <X className="size-5" />
           </button>
         </div>
 
