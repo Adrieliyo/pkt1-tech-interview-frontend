@@ -12,3 +12,10 @@ export interface ShipmentDto {
 export interface CreateShipmentDto {
   recipient: string;
 }
+
+export interface PagedResult<T> {
+  items: T[];
+  page: number;
+  pageSize: number;
+  totalCount: number;
+}

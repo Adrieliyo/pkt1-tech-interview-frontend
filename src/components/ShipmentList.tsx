@@ -1,12 +1,19 @@
 import React, { useEffect, useState } from "react";
 import {
+  ApiError,
   createShipment,
+  DEFAULT_PAGE_SIZE,
+  getShipmentByTrackingNumber,
   getShipments,
   updateShipmentStatus,
 } from "../services/shipmentService";
 import type { ShipmentDto, ShipmentStatus } from "../types/shipment";
 import { ShipEditModal } from "./ShipEditModal";
 import { ShipmentCreateModal } from "./ShipmentCreateModal";
+import { Pagination } from "./Pagination";
+
+const PAGE_SIZE = DEFAULT_PAGE_SIZE;
+const SEARCH_DEBOUNCE_MS = 400;
 
 const shipmentStatusLabel: Record<ShipmentStatus, string> = {
   0: "Recolectado",
@@ -47,13 +54,33 @@ const ShipmentList: React.FC = () => {
   const [statusFilter, setStatusFilter] = useState<ShipmentStatus | "all">(
     "all",
   );
+  const [trackingSearch, setTrackingSearch] = useState("");
+  const [debouncedSearch, setDebouncedSearch] = useState("");
+  const [page, setPage] = useState(1);
+  const [totalCount, setTotalCount] = useState(0);
 
-  const loadShipments = async (status?: ShipmentStatus) => {
+  const totalPages = Math.max(1, Math.ceil(totalCount / PAGE_SIZE));
+
+  const loadShipments = async (
+    status: ShipmentStatus | undefined,
+    pageToLoad: number,
+  ) => {
     try {
       setPageError(null);
       setLoading(true);
-      const data = await getShipments(status);
-      setShipments(data);
+      const result = await getShipments(status, pageToLoad, PAGE_SIZE);
+      const totalPagesForResult = Math.max(
+        1,
+        Math.ceil(result.totalCount / PAGE_SIZE),
+      );
+
+      if (pageToLoad > totalPagesForResult && pageToLoad !== 1) {
+        setPage(1);
+        return;
+      }
+
+      setShipments(result.items);
+      setTotalCount(result.totalCount);
     } catch (err) {
       setPageError(err instanceof Error ? err.message : "Error desconocido");
     } finally {
@@ -61,10 +88,43 @@ const ShipmentList: React.FC = () => {
     }
   };
 
+  const searchByTrackingNumber = async (trackingNumber: string) => {
+    try {
+      setPageError(null);
+      setLoading(true);
+      const shipment = await getShipmentByTrackingNumber(trackingNumber);
+      setShipments([shipment]);
+      setTotalCount(1);
+    } catch (err) {
+      if (err instanceof ApiError && err.status === 404) {
+        setShipments([]);
+        setTotalCount(0);
+      } else {
+        setPageError(err instanceof Error ? err.message : "Error desconocido");
+      }
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  useEffect(() => {
+    const handle = setTimeout(() => {
+      setDebouncedSearch(trackingSearch.trim());
+      setPage(1);
+    }, SEARCH_DEBOUNCE_MS);
+
+    return () => clearTimeout(handle);
+  }, [trackingSearch]);
+
   useEffect(() => {
     const status = statusFilter === "all" ? undefined : statusFilter;
-    void loadShipments(status);
-  }, [statusFilter]);
+
+    if (debouncedSearch) {
+      void searchByTrackingNumber(debouncedSearch);
+    } else {
+      void loadShipments(status, page);
+    }
+  }, [statusFilter, page, debouncedSearch]);
 
   const handleOpenEditModal = (shipment: ShipmentDto) => {
     setSelectedShipment(shipment);
@@ -135,7 +195,13 @@ const ShipmentList: React.FC = () => {
 
       await createShipment({ recipient: trimmedRecipient });
 
-      await loadShipments(statusFilter === "all" ? undefined : statusFilter);
+      const status = statusFilter === "all" ? undefined : statusFilter;
+      if (debouncedSearch) {
+        setTrackingSearch("");
+        setDebouncedSearch("");
+      }
+      await loadShipments(status, 1);
+      setPage(1);
       handleCloseCreateModal();
     } catch (err) {
       setCreateModalError(
@@ -167,15 +233,40 @@ const ShipmentList: React.FC = () => {
         </div>
 
         <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
+          <div className="relative w-full sm:w-60">
+            <svg
+              xmlns="http://www.w3.org/2000/svg"
+              viewBox="0 0 20 20"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="1.8"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+              className="pointer-events-none absolute left-3.5 top-1/2 h-4.5 w-4.5 -translate-y-1/2 text-slate-400"
+            >
+              <circle cx="9" cy="9" r="6.5" />
+              <path d="m17.5 17.5-4.3-4.3" />
+            </svg>
+
+            <input
+              type="text"
+              value={trackingSearch}
+              onChange={(e) => setTrackingSearch(e.target.value)}
+              placeholder="Buscar por número de guía..."
+              className="h-11 w-full rounded-xl border border-slate-300 bg-white py-2.5 pl-10 pr-4 text-sm text-slate-700 shadow-sm outline-none transition focus:border-slate-400"
+            />
+          </div>
+
           <select
             value={statusFilter}
-            onChange={(e) =>
+            onChange={(e) => {
               setStatusFilter(
                 e.target.value === "all"
                   ? "all"
                   : (Number(e.target.value) as ShipmentStatus),
-              )
-            }
+              );
+              setPage(1);
+            }}
             className="h-11 rounded-xl border border-slate-300 bg-white px-4 text-sm text-slate-700 shadow-sm outline-none transition focus:border-slate-400"
           >
             <option value="all">Todos los estados</option>
@@ -263,6 +354,12 @@ const ShipmentList: React.FC = () => {
             </table>
           </div>
         )}
+
+        <Pagination
+          page={page}
+          totalPages={totalPages}
+          onPageChange={setPage}
+        />
       </div>
 
       <ShipEditModal

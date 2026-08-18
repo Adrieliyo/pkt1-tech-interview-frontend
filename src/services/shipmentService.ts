@@ -2,9 +2,20 @@ import type {
   ShipmentDto,
   CreateShipmentDto,
   ShipmentStatus,
+  PagedResult,
 } from "../types/shipment";
 
-const API_BASE_URL = "https://localhost:7156/api/shipment";
+const API_ROOT = import.meta.env.VITE_API_BASE_URL;
+
+if (!API_ROOT) {
+  throw new Error(
+    "VITE_API_BASE_URL no está definida. Configura esta variable en tu archivo .env",
+  );
+}
+
+const API_BASE_URL = `${API_ROOT.replace(/\/$/, "")}/shipment`;
+
+export const DEFAULT_PAGE_SIZE = 5;
 
 export class ApiError extends Error {
   status: number;
@@ -43,16 +54,28 @@ async function getErrorMessage(response: Response): Promise<string> {
 
 export const getShipments = async (
   status?: ShipmentStatus,
-): Promise<ShipmentDto[]> => {
-  const url =
-    status !== undefined ? `${API_BASE_URL}?status=${status}` : API_BASE_URL;
+  page = 1,
+  pageSize = DEFAULT_PAGE_SIZE,
+): Promise<PagedResult<ShipmentDto>> => {
+  const params = new URLSearchParams();
+  if (status !== undefined) params.set("status", String(status));
+  params.set("page", String(page));
+  params.set("pageSize", String(pageSize));
 
-  const response = await fetch(url);
+  const response = await fetch(`${API_BASE_URL}?${params.toString()}`);
   if (!response.ok) {
-    throw new ApiError("Error al obtener los envíos", response.status);
+    const message = await getErrorMessage(response);
+    throw new ApiError(message, response.status);
   }
 
-  return response.json();
+  const items: ShipmentDto[] = await response.json();
+
+  return {
+    items,
+    page: Number(response.headers.get("X-Page")) || page,
+    pageSize: Number(response.headers.get("X-Page-Size")) || pageSize,
+    totalCount: Number(response.headers.get("X-Total-Count")) || items.length,
+  };
 };
 
 export const getShipmentByTrackingNumber = async (
