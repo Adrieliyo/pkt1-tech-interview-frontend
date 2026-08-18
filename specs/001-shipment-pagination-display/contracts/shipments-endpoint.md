@@ -12,8 +12,9 @@ GET {VITE_API_BASE_URL}/shipment?status={0-3}&page={1-based int}&pageSize={int, 
 
 - `status` — optional; omitted to fetch all statuses.
 - `page` — 1-based, defaults to 1 server-side; this feature always sends it explicitly.
-- `pageSize` — this feature always sends `10` (FR-009), regardless of the backend's own default
-  of 5.
+- `pageSize` — this feature always sends `5` (FR-009), matching the backend's own default of 5.
+  The frontend still sends it explicitly (via `DEFAULT_PAGE_SIZE` in `shipmentService.ts`) rather
+  than omitting it, so the two stay in sync even if the backend's default ever changes.
 
 ## Response
 

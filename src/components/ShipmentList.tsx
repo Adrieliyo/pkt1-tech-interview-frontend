@@ -8,31 +8,25 @@ import {
   updateShipmentStatus,
 } from "../services/shipmentService";
 import type { ShipmentDto, ShipmentStatus } from "../types/shipment";
+import {
+  SHIPMENT_STATUS_LABEL,
+  SHIPMENT_STATUS_OPTIONS,
+} from "../types/shipment";
 import { ShipEditModal } from "./ShipEditModal";
 import { ShipmentCreateModal } from "./ShipmentCreateModal";
+import { ShipmentEventsModal } from "./ShipmentEventsModal";
 import { Pagination } from "./Pagination";
+import { Select } from "./Select";
+import { useSession } from "../hooks/useSession";
+import { canManageShipments } from "../types/auth";
 
 const PAGE_SIZE = DEFAULT_PAGE_SIZE;
 const SEARCH_DEBOUNCE_MS = 400;
 
-const shipmentStatusLabel: Record<ShipmentStatus, string> = {
-  0: "Recolectado",
-  1: "En tránsito",
-  2: "Entregado",
-  3: "Cancelado",
-};
-
-const shipmentStatusOptions: Array<{
-  value: ShipmentStatus;
-  label: string;
-}> = [
-  { value: 0, label: "Recolectado" },
-  { value: 1, label: "En tránsito" },
-  { value: 2, label: "Entregado" },
-  { value: 3, label: "Cancelado" },
-];
-
 const ShipmentList: React.FC = () => {
+  const { session } = useSession();
+  const canManage = session ? canManageShipments(session.role) : false;
+
   const [shipments, setShipments] = useState<ShipmentDto[]>([]);
   const [loading, setLoading] = useState<boolean>(true);
   const [pageError, setPageError] = useState<string | null>(null);
@@ -50,6 +44,11 @@ const ShipmentList: React.FC = () => {
   const [isCreateModalOpen, setIsCreateModalOpen] = useState(false);
   const [recipient, setRecipient] = useState("");
   const [createModalError, setCreateModalError] = useState<string | null>(null);
+
+  const [isEventsModalOpen, setIsEventsModalOpen] = useState(false);
+  const [eventsShipment, setEventsShipment] = useState<ShipmentDto | null>(
+    null,
+  );
 
   const [statusFilter, setStatusFilter] = useState<ShipmentStatus | "all">(
     "all",
@@ -137,6 +136,16 @@ const ShipmentList: React.FC = () => {
     setIsEditModalOpen(false);
     setSelectedShipment(null);
     setEditModalError(null);
+  };
+
+  const handleOpenEventsModal = (shipment: ShipmentDto) => {
+    setEventsShipment(shipment);
+    setIsEventsModalOpen(true);
+  };
+
+  const handleCloseEventsModal = () => {
+    setIsEventsModalOpen(false);
+    setEventsShipment(null);
   };
 
   const handleSaveStatus = async () => {
@@ -228,7 +237,7 @@ const ShipmentList: React.FC = () => {
             Lista de Envíos
           </h2>
           <p className="mt-1 text-sm text-slate-500">
-            Consulta, filtra, crea y actualiza el estado de cada envío.
+            Consulta y filtra cada envío.
           </p>
         </div>
 
@@ -257,33 +266,48 @@ const ShipmentList: React.FC = () => {
             />
           </div>
 
-          <select
-            value={statusFilter}
-            onChange={(e) => {
+          <Select
+            className="sm:w-56"
+            value={statusFilter === "all" ? "all" : String(statusFilter)}
+            onChange={(value) => {
               setStatusFilter(
-                e.target.value === "all"
-                  ? "all"
-                  : (Number(e.target.value) as ShipmentStatus),
+                value === "all" ? "all" : (Number(value) as ShipmentStatus),
               );
               setPage(1);
             }}
-            className="h-11 rounded-xl border border-slate-300 bg-white px-4 text-sm text-slate-700 shadow-sm outline-none transition focus:border-slate-400"
-          >
-            <option value="all">Todos los estados</option>
-            {shipmentStatusOptions.map((option) => (
-              <option key={option.value} value={option.value}>
-                {option.label}
-              </option>
-            ))}
-          </select>
+            aria-label="Filtrar por estado"
+            icon={
+              <svg
+                xmlns="http://www.w3.org/2000/svg"
+                viewBox="0 0 20 20"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="1.8"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+                className="h-4.5 w-4.5"
+              >
+                <path d="M3 4.5h14M6 10h8M8.5 15.5h3" />
+              </svg>
+            }
+            options={[
+              { value: "all", label: "Filtrar por estado" },
+              ...SHIPMENT_STATUS_OPTIONS.map((option) => ({
+                value: String(option.value),
+                label: option.label,
+              })),
+            ]}
+          />
 
-          <button
-            type="button"
-            onClick={handleOpenCreateModal}
-            className="rounded-xl bg-slate-900 px-4 py-2.5 text-sm font-medium text-white transition hover:bg-slate-700"
-          >
-            Nuevo envío
-          </button>
+          {canManage ? (
+            <button
+              type="button"
+              onClick={handleOpenCreateModal}
+              className="rounded-xl bg-slate-900 px-4 py-2.5 text-sm font-medium text-white transition hover:bg-slate-700"
+            >
+              Nuevo envío
+            </button>
+          ) : null}
         </div>
       </div>
 
@@ -331,7 +355,7 @@ const ShipmentList: React.FC = () => {
 
                     <td className="whitespace-nowrap px-6 py-4 text-sm">
                       <span className="inline-flex items-center rounded-full bg-slate-100 px-3 py-1 text-xs font-medium text-slate-700">
-                        {shipmentStatusLabel[shipment.status]}
+                        {SHIPMENT_STATUS_LABEL[shipment.status]}
                       </span>
                     </td>
 
@@ -340,13 +364,25 @@ const ShipmentList: React.FC = () => {
                     </td>
 
                     <td className="whitespace-nowrap px-6 py-4 text-sm">
-                      <button
-                        type="button"
-                        onClick={() => handleOpenEditModal(shipment)}
-                        className="rounded-lg border border-slate-300 px-4 py-2 text-sm font-medium text-slate-700 transition-colors hover:bg-slate-100"
-                      >
-                        Editar
-                      </button>
+                      <div className="flex items-center gap-2">
+                        <button
+                          type="button"
+                          onClick={() => handleOpenEventsModal(shipment)}
+                          className="rounded-lg border border-slate-300 px-4 py-2 text-sm font-medium text-slate-700 transition-colors hover:bg-slate-100"
+                        >
+                          Detalles
+                        </button>
+
+                        {canManage ? (
+                          <button
+                            type="button"
+                            onClick={() => handleOpenEditModal(shipment)}
+                            className="rounded-lg border border-slate-300 px-4 py-2 text-sm font-medium text-slate-700 transition-colors hover:bg-slate-100"
+                          >
+                            Editar
+                          </button>
+                        ) : null}
+                      </div>
                     </td>
                   </tr>
                 ))}
@@ -381,6 +417,12 @@ const ShipmentList: React.FC = () => {
         onRecipientChange={setRecipient}
         onClose={handleCloseCreateModal}
         onSave={handleCreateShipment}
+      />
+
+      <ShipmentEventsModal
+        isOpen={isEventsModalOpen}
+        shipment={eventsShipment}
+        onClose={handleCloseEventsModal}
       />
     </div>
   );

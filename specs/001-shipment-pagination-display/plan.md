@@ -41,7 +41,7 @@ gates (constitution "Development Workflow & Quality Gates"), plus the manual sce
 p95 latency target is defined by the spec; none is introduced by this plan
 
 **Constraints**: Must not modify the backend; must reuse the existing `Pagination` component
-as-is; page size is fixed at 10 shipments per page (FR-009, already implemented)
+as-is; page size is fixed at 5 shipments per page (FR-009, already implemented)
 
 **Scale/Scope**: Single existing route/component (`ShipmentList`); operator-facing internal tool;
 data volume bounded by the backend's own page-size cap (observed max 50/page server-side)

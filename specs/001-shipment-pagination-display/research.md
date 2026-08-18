@@ -16,8 +16,8 @@ flagged (out-of-range recovery mechanics, `usePagination` hook fate).
 | FR-005 | `totalCount`/`totalPages` come from the backend's `X-Total-Count` header, not from `shipments.length` | Met |
 | FR-006 | Status `<select>` `onChange` calls `setStatusFilter(...)` and `setPage(1)` together (batched) | Met |
 | FR-007 | Debounced search effect calls `getShipmentByTrackingNumber` directly, independent of `statusFilter` — matches the clarified decision that search ignores the active filter | Met |
-| FR-008 | **Gap.** `page` is only ever reset to 1 from three explicit call sites (status filter change, search debounce, post-create). There is no guard for the general case where `totalCount` shrinks for any other reason while `page > 1` (e.g., data changes between loads, or a future caller reusing `loadShipments` without resetting page) | **Not met — needs fix** |
-| FR-009 | `PAGE_SIZE = 10` constant passed to every `getShipments(status, page, PAGE_SIZE)` call | Met |
+| FR-008 | `page` is reset to 1 from three explicit call sites (status filter change, search debounce, post-create), plus a fourth guard added in `loadShipments` itself: after a response, if the requested page exceeds the freshly computed total pages and isn't already 1, `page` resets to 1 (closes the general-case gap; see Decision below and tasks.md T004) | Met |
+| FR-009 | `PAGE_SIZE` constant (imported as `DEFAULT_PAGE_SIZE` from `shipmentService.ts`, value `5`) passed to every `getShipments(status, page, PAGE_SIZE)` call | Met |
 
 **Decision**: Close the FR-008 gap with a single, minimal guard rather than a new state-management
 layer.

@@ -1,4 +1,5 @@
 import type { ShipmentDto, ShipmentStatus } from "../types/shipment";
+import { SHIPMENT_STATUS_LABEL, getValidNextStatuses } from "../types/shipment";
 
 type ShipEditModalProps = {
   isOpen: boolean;
@@ -9,13 +10,6 @@ type ShipEditModalProps = {
   onStatusChange: (status: ShipmentStatus) => void;
   onClose: () => void;
   onSave: () => void;
-};
-
-const shipmentStatusLabel: Record<ShipmentStatus, string> = {
-  0: "Recolectado",
-  1: "En tránsito",
-  2: "Entregado",
-  3: "Cancelado",
 };
 
 export function ShipEditModal({
@@ -29,6 +23,10 @@ export function ShipEditModal({
   onSave,
 }: ShipEditModalProps) {
   if (!isOpen || !shipment) return null;
+
+  const validNextStatuses = getValidNextStatuses(shipment.status);
+  const isTerminal = validNextStatuses.length === 0;
+  const selectableStatuses = [shipment.status, ...validNextStatuses];
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 px-4">
@@ -76,13 +74,22 @@ export function ShipEditModal({
               onChange={(e) =>
                 onStatusChange(Number(e.target.value) as ShipmentStatus)
               }
-              className="w-full rounded-xl border border-slate-300 bg-white px-4 py-3 text-sm text-slate-700 shadow-sm outline-none transition focus:border-slate-400"
+              disabled={isTerminal}
+              className="w-full rounded-xl border border-slate-300 bg-white px-4 py-3 text-sm text-slate-700 shadow-sm outline-none transition focus:border-slate-400 disabled:cursor-not-allowed disabled:bg-slate-100 disabled:text-slate-400"
             >
-              <option value={0}>{shipmentStatusLabel[0]}</option>
-              <option value={1}>{shipmentStatusLabel[1]}</option>
-              <option value={2}>{shipmentStatusLabel[2]}</option>
-              <option value={3}>{shipmentStatusLabel[3]}</option>
+              {selectableStatuses.map((status) => (
+                <option key={status} value={status}>
+                  {SHIPMENT_STATUS_LABEL[status]}
+                </option>
+              ))}
             </select>
+            {isTerminal ? (
+              <p className="mt-2 text-xs text-slate-500">
+                Este envío está en un estado final (
+                {SHIPMENT_STATUS_LABEL[shipment.status]}) y ya no puede
+                cambiar de estado.
+              </p>
+            ) : null}
           </div>
 
           {errorMessage ? (
@@ -103,7 +110,7 @@ export function ShipEditModal({
             <button
               type="button"
               onClick={onSave}
-              disabled={isSaving}
+              disabled={isSaving || isTerminal}
               className="rounded-xl bg-slate-900 px-4 py-2.5 text-sm font-medium text-white transition hover:bg-slate-700 disabled:cursor-not-allowed disabled:opacity-60"
             >
               {isSaving ? "Guardando..." : "Guardar cambios"}

@@ -9,9 +9,9 @@ the feature done.
 - The ShipmentTracker backend running locally and reachable at the URL configured in `.env`
   (`VITE_API_BASE_URL`).
 - At least **12 shipments** in the backend with a mix of statuses, so that:
-  - The unfiltered list spans more than one page (12 > `PAGE_SIZE` of 10).
-  - At least one status value matches fewer than 10 shipments (to test single-page filtered
-    view) and at least one matches more than 10 if possible (to test filtered pagination); if the
+  - The unfiltered list spans more than one page (12 > `PAGE_SIZE` of 5).
+  - At least one status value matches fewer than 5 shipments (to test single-page filtered
+    view) and at least one matches more than 5 if possible (to test filtered pagination); if the
     seed data can't reach that, filtering to a small subset is enough to validate FR-002/US3.
 - One known `trackingNumber` to use for the search scenarios.
 
@@ -26,7 +26,7 @@ Open the app (default `http://localhost:3000`) and navigate to the shipment list
 
 ## Scenario 1 — Browse across pages (US1 / FR-001–FR-004 / SC-001, SC-002)
 
-1. With no filter and no search active, confirm the list shows the first 10 shipments and
+1. With no filter and no search active, confirm the list shows the first 5 shipments and
    pagination controls are visible with "Página 1 de N" (N > 1).
 2. Click "Siguiente". Confirm the displayed records change, the page indicator updates to 2, and
    "Anterior" becomes enabled.
@@ -61,7 +61,7 @@ unfiltered totals (SC-003).
 
 ## Scenario 4 — Pagination visibility with small result sets (US3 / FR-002)
 
-1. Apply a status filter that matches 10 or fewer shipments (exactly one page).
+1. Apply a status filter that matches 5 or fewer shipments (exactly one page).
 2. Confirm no pagination controls are rendered.
 3. Apply a filter/search that matches zero shipments.
 4. Confirm the empty-state message is shown and, again, no pagination controls appear.

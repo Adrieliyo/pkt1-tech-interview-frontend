@@ -19,4 +19,20 @@ export default defineConfig([
       globals: globals.browser,
     },
   },
+  {
+    // shadcn/ui-generated primitives commonly export variant helpers (e.g. buttonVariants)
+    // alongside the component; this is upstream convention, not something we control.
+    files: ['src/components/ui/**/*.{ts,tsx}'],
+    rules: {
+      'react-refresh/only-export-components': 'off',
+    },
+  },
+  {
+    // shadcn's use-mobile hook (added by `npx shadcn add sidebar`) sets state synchronously
+    // in its resize-listener effect; upstream generated code, not ours to restructure.
+    files: ['src/hooks/use-mobile.ts'],
+    rules: {
+      'react-hooks/set-state-in-effect': 'off',
+    },
+  },
 ])

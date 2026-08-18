@@ -34,4 +34,8 @@
 - 3 clarifications were resolved in the 2026-08-18 session (invalid-page recovery target, fixed
   page size, search-vs-filter interaction) and integrated into the spec's `## Clarifications`
   section and the corresponding Functional Requirements / Edge Cases / Assumptions.
+- The fixed page size (FR-009) was corrected from 10 to 5 shipments per page after implementation
+  began; `spec.md`, `plan.md`, `research.md`, `contracts/shipments-endpoint.md`, and
+  `quickstart.md` were all updated to stay consistent with the shipped value
+  (`DEFAULT_PAGE_SIZE` in `src/services/shipmentService.ts`).
 - All items pass after re-validation against the clarified spec.
