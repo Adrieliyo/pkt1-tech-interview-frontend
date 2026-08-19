@@ -275,7 +275,7 @@ const ShipmentList: React.FC = () => {
   }
 
   return (
-    <div className="mx-auto max-w-6xl px-4 py-10">
+    <div className="p-6">
       <div className="mb-2">
         <h2 className="text-2xl font-semibold tracking-tight text-slate-900">
           Envíos
