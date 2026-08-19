@@ -73,8 +73,6 @@ export function BranchCreateModal({
               state: "",
               zipCode: "",
               phone: "",
-              latitude: "",
-              longitude: "",
               schedule: buildEmptyWeeklySchedule(),
             }}
             isSaving={isSaving}

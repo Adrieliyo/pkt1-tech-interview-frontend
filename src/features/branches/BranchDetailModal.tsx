@@ -83,17 +83,6 @@ export function BranchDetailModal({
 
             <div>
               <p className="text-xs font-medium uppercase tracking-wide text-slate-400">
-                Coordenadas
-              </p>
-              <p className="mt-1 text-sm text-slate-700">
-                {branch.latitude !== null && branch.longitude !== null
-                  ? `${branch.latitude}, ${branch.longitude}`
-                  : "—"}
-              </p>
-            </div>
-
-            <div>
-              <p className="text-xs font-medium uppercase tracking-wide text-slate-400">
                 Fecha de creación
               </p>
               <p className="mt-1 text-sm text-slate-700">

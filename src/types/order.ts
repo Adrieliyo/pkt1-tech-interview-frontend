@@ -50,6 +50,9 @@ export interface OrderDto {
   orderNumber: string;
   customerId: number;
   originBranchId: number | null;
+  // Resuelto por el backend a partir de originBranchId (OrderService.ResolveBranchNameAsync) —
+  // null cuando originBranchId es null, o cuando la sucursal referenciada ya no existe.
+  originBranchName: string | null;
   status: OrderStatus;
   serviceType: ServiceType;
   pickupType: PickupType;

@@ -17,8 +17,6 @@ type BranchFormValues = {
   state: string;
   zipCode: string;
   phone: string;
-  latitude: string;
-  longitude: string;
   schedule: ScheduleEntryInputDto[];
 };
 
@@ -79,9 +77,6 @@ export function BranchForm({
       return;
     }
 
-    const latitude = values.latitude.trim() ? Number(values.latitude) : null;
-    const longitude = values.longitude.trim() ? Number(values.longitude) : null;
-
     const base = {
       name: values.name.trim(),
       type: values.type,
@@ -89,8 +84,10 @@ export function BranchForm({
       city: values.city.trim(),
       state: values.state.trim(),
       zipCode: values.zipCode.trim(),
-      latitude,
-      longitude,
+      // Coordinates aren't exposed in the frontend yet — always sent as null (the backend DTO
+      // accepts them as optional).
+      latitude: null,
+      longitude: null,
       phone: values.phone.trim() || null,
       schedule: values.schedule,
     };
@@ -189,32 +186,6 @@ export function BranchForm({
             type="text"
             value={values.phone}
             onChange={(e) => update("phone", e.target.value)}
-            className="w-full rounded-xl border border-slate-300 bg-white px-4 py-2.5 text-sm text-slate-700 shadow-sm outline-none transition focus:border-slate-400"
-          />
-        </div>
-
-        <div>
-          <label className="mb-2 block text-sm font-medium text-slate-700">
-            Latitud (opcional)
-          </label>
-          <input
-            type="number"
-            value={values.latitude}
-            onChange={(e) => update("latitude", e.target.value)}
-            placeholder="-90 a 90"
-            className="w-full rounded-xl border border-slate-300 bg-white px-4 py-2.5 text-sm text-slate-700 shadow-sm outline-none transition focus:border-slate-400"
-          />
-        </div>
-
-        <div>
-          <label className="mb-2 block text-sm font-medium text-slate-700">
-            Longitud (opcional)
-          </label>
-          <input
-            type="number"
-            value={values.longitude}
-            onChange={(e) => update("longitude", e.target.value)}
-            placeholder="-180 a 180"
             className="w-full rounded-xl border border-slate-300 bg-white px-4 py-2.5 text-sm text-slate-700 shadow-sm outline-none transition focus:border-slate-400"
           />
         </div>

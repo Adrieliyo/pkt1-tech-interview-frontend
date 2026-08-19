@@ -141,9 +141,7 @@ export function OrderDetailModal({ isOpen, order, onClose }: OrderDetailModalPro
                 Entrega en sucursal
               </p>
               <p className="text-sm text-slate-700">
-                {order.originBranchId !== null
-                  ? `Sucursal #${order.originBranchId}`
-                  : "—"}
+                {order.originBranchName ?? "—"}
               </p>
             </div>
           )}

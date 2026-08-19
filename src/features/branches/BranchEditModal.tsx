@@ -28,7 +28,15 @@ export function BranchEditModal({
     try {
       setIsSaving(true);
       setSaveError(null);
-      await updateBranch(branch.id, { ...dto, isActive: branch.isActive });
+      await updateBranch(branch.id, {
+        ...dto,
+        // Coordinates aren't editable from the frontend yet — preserve whatever the branch
+        // already had instead of the form's hardcoded null, so editing other fields doesn't
+        // silently wipe out coordinates set some other way (e.g. seeded data, future admin tool).
+        latitude: branch.latitude,
+        longitude: branch.longitude,
+        isActive: branch.isActive,
+      });
       onSaved();
     } catch (err) {
       setSaveError(
@@ -76,10 +84,6 @@ export function BranchEditModal({
               state: branch.state,
               zipCode: branch.zipCode,
               phone: branch.phone ?? "",
-              latitude:
-                branch.latitude !== null ? String(branch.latitude) : "",
-              longitude:
-                branch.longitude !== null ? String(branch.longitude) : "",
               schedule: toScheduleInput(branch.schedule),
             }}
             isSaving={isSaving}
