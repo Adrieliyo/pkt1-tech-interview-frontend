@@ -43,9 +43,9 @@ export interface SidebarModule {
 export const SIDEBAR_MODULES: SidebarModule[] = [
   { id: "shipments", label: "Envíos", href: "/shipments" },
   { id: "branches", label: "Sucursales", href: "/branches" },
-  { id: "customers", label: "Clientes", href: null },
+  { id: "customers", label: "Clientes", href: "/customers" },
   { id: "employees", label: "Empleados", href: "/employees" },
-  { id: "orders", label: "Órdenes", href: null },
+  { id: "orders", label: "Órdenes", href: "/orders" },
   { id: "vehicles", label: "Vehículos", href: "/vehicles" },
 ];
 
@@ -64,8 +64,20 @@ export const SIDEBAR_MODULES_BY_ROLE: Record<Role, ModuleId[]> = {
   // no access at all, unlike Branches — see specs/004-employees-module/research.md Decision 1.
   // VehicleController has the same restriction — see specs/005-vehicles-module/research.md
   // Decision 2.
-  BranchManager: ["shipments", "branches", "employees", "vehicles"],
-  Operator: ["shipments", "branches"],
+  // CustomerController has per-action [Authorize], matching BranchController's shape (Operator
+  // reads, doesn't write) — see specs/006-customers-module/research.md Decision 1.
+  // OrderController's class-level [Authorize] grants BranchManager and Operator alike full
+  // access to every action except /convert (canConvertOrders) — see
+  // specs/007-orders-module/research.md Decision 1.
+  BranchManager: [
+    "shipments",
+    "branches",
+    "employees",
+    "vehicles",
+    "customers",
+    "orders",
+  ],
+  Operator: ["shipments", "branches", "customers", "orders"],
   WarehouseStaff: ["shipments"],
   Driver: [],
 };
@@ -130,5 +142,53 @@ export function canCreateUserAccounts(role: Role): boolean {
  * specs/005-vehicles-module/research.md Decision 3).
  */
 export function canViewVehicles(role: Role): boolean {
+  return role === "BranchManager" || role === "SuperAdmin";
+}
+
+/**
+ * Mirrors CustomerController's per-action `[Authorize]` attributes (backend repo): GET (list and
+ * detail) allows BranchManager and Operator (+ SuperAdmin via the same bypass as
+ * canManageShipments/canViewBranches). Deliberately NOT reused from canViewBranches — Customers
+ * and Branches are independent backend authorization rules on independent controllers that
+ * happen to share the same role set today, not the same rule (see
+ * specs/006-customers-module/research.md Decision 2).
+ */
+export function canViewCustomers(role: Role): boolean {
+  return (
+    role === "BranchManager" || role === "Operator" || role === "SuperAdmin"
+  );
+}
+
+/**
+ * Mirrors CustomerController's POST/PUT/DELETE `[Authorize(Roles = Roles.BranchManager)]` — only
+ * BranchManager (+ SuperAdmin bypass) can create, edit, or deactivate/reactivate a customer.
+ * Operator has read-only access (canViewCustomers) but not this.
+ */
+export function canManageCustomers(role: Role): boolean {
+  return role === "BranchManager" || role === "SuperAdmin";
+}
+
+/**
+ * Mirrors OrderController's class-level `[Authorize(Roles = Roles.BranchManager + "," +
+ * Roles.Operator)]` (backend repo) — covers create/list/detail-by-id/detail-by-number/update/
+ * confirm/cancel alike, with no read/write split (unlike Branches/Customers). Deliberately NOT
+ * reused from canViewBranches/canViewCustomers — OrderController is an independent backend
+ * authorization surface that happens to share the same role set today, not the same rule (see
+ * specs/007-orders-module/research.md Decision 2).
+ */
+export function canAccessOrders(role: Role): boolean {
+  return (
+    role === "BranchManager" || role === "Operator" || role === "SuperAdmin"
+  );
+}
+
+/**
+ * Mirrors OrderController's `POST /api/orders/{id}/convert`
+ * `[Authorize(Roles = Roles.BranchManager)]` — the one action-level exception layered on top of
+ * canAccessOrders's broader class-level grant. Only BranchManager (+ SuperAdmin bypass) can
+ * convert a confirmed order into a shipment; Operator has full access to everything else in this
+ * module (canAccessOrders) but not this.
+ */
+export function canConvertOrders(role: Role): boolean {
   return role === "BranchManager" || role === "SuperAdmin";
 }

@@ -8,6 +8,8 @@ import ShipmentList from "../features/shipments/ShipmentList";
 import BranchList from "../features/branches/BranchList";
 import EmployeeList from "../features/employees/EmployeeList";
 import VehicleList from "../features/vehicles/VehicleList";
+import CustomerList from "../features/customers/CustomerList";
+import OrderList from "../features/orders/OrderList";
 
 const router = createBrowserRouter([
   {
@@ -40,6 +42,14 @@ const router = createBrowserRouter([
           {
             path: "vehicles",
             element: <VehicleList />,
+          },
+          {
+            path: "customers",
+            element: <CustomerList />,
+          },
+          {
+            path: "orders",
+            element: <OrderList />,
           },
         ],
       },
