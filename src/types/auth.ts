@@ -46,7 +46,7 @@ export const SIDEBAR_MODULES: SidebarModule[] = [
   { id: "customers", label: "Clientes", href: null },
   { id: "employees", label: "Empleados", href: "/employees" },
   { id: "orders", label: "Órdenes", href: null },
-  { id: "vehicles", label: "Vehículos", href: null },
+  { id: "vehicles", label: "Vehículos", href: "/vehicles" },
 ];
 
 export const SIDEBAR_MODULES_BY_ROLE: Record<Role, ModuleId[]> = {
@@ -62,7 +62,9 @@ export const SIDEBAR_MODULES_BY_ROLE: Record<Role, ModuleId[]> = {
   // — see specs/003-branches-module/research.md Decision 1.
   // EmployeeController restricts every action (including read) to BranchManager — Operator gets
   // no access at all, unlike Branches — see specs/004-employees-module/research.md Decision 1.
-  BranchManager: ["shipments", "branches", "employees"],
+  // VehicleController has the same restriction — see specs/005-vehicles-module/research.md
+  // Decision 2.
+  BranchManager: ["shipments", "branches", "employees", "vehicles"],
   Operator: ["shipments", "branches"],
   WarehouseStaff: ["shipments"],
   Driver: [],
@@ -117,4 +119,16 @@ export function canManageBranches(role: Role): boolean {
  */
 export function canCreateUserAccounts(role: Role): boolean {
   return role === "SuperAdmin";
+}
+
+/**
+ * Mirrors VehicleController's class-level `[Authorize(Roles = Roles.BranchManager)]` (backend
+ * repo) — only BranchManager and SuperAdmin (via the same role-check bypass as
+ * canManageShipments/canViewEmployees) can access this module at all. Operator has no access,
+ * not even read — same pattern as canViewEmployees, unlike Branches. Read and write share the
+ * exact same role set here, so this single helper gates every capability of the module (see
+ * specs/005-vehicles-module/research.md Decision 3).
+ */
+export function canViewVehicles(role: Role): boolean {
+  return role === "BranchManager" || role === "SuperAdmin";
 }

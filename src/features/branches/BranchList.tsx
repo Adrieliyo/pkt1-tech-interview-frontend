@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from "react";
-import { Eye, MoreVertical, PackagePlus, Pencil, Power, PowerOff } from "lucide-react";
+import { CirclePlus, Eye, MoreVertical, Pencil, Power, PowerOff } from "lucide-react";
 import {
   DEFAULT_PAGE_SIZE,
   deactivateBranch,
@@ -231,7 +231,7 @@ const BranchList: React.FC = () => {
             onClick={() => setIsCreateModalOpen(true)}
             className="inline-flex h-11 items-center gap-2 rounded-xl bg-slate-900 px-4 text-sm font-medium text-white transition hover:bg-slate-700"
           >
-            <PackagePlus className="size-4" />
+            <CirclePlus className="size-4" />
             Nueva sucursal
           </button>
         ) : null}
