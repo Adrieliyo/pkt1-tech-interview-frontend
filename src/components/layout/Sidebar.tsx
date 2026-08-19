@@ -11,7 +11,7 @@ import {
 import type { LucideIcon } from "lucide-react";
 import { Link, useLocation } from "react-router-dom";
 import { useSession } from "../../hooks/useSession";
-import type { ModuleId } from "../../types/auth";
+import type { ModuleId, Role, SidebarModule } from "../../types/auth";
 import { SIDEBAR_MODULES, SIDEBAR_MODULES_BY_ROLE } from "../../types/auth";
 import {
   Sidebar as SidebarPrimitive,
@@ -37,6 +37,67 @@ const SIDEBAR_MODULE_ICON: Record<ModuleId, LucideIcon> = {
   vehicles: Truck,
 };
 
+// Domain grouping is only meaningful for the two roles with the broadest module access
+// (SuperAdmin sees everything; BranchManager is the primary operator of most modules) — every
+// other role only ever has a couple of modules (see SIDEBAR_MODULES_BY_ROLE), so splitting their
+// sidebar into "Operaciones"/"Comercial" would just be visual noise over 1-2 links.
+const DOMAIN_GROUPED_ROLES: Role[] = ["SuperAdmin", "BranchManager"];
+
+const OPERATIONS_MODULE_IDS: ModuleId[] = [
+  "shipments",
+  "branches",
+  "employees",
+  "vehicles",
+];
+const COMMERCIAL_MODULE_IDS: ModuleId[] = ["customers", "orders"];
+
+function renderModuleItem(module: SidebarModule, currentPath: string) {
+  const Icon = SIDEBAR_MODULE_ICON[module.id];
+
+  return (
+    <SidebarMenuItem key={module.id}>
+      {module.href ? (
+        <SidebarMenuButton
+          render={<Link to={module.href} />}
+          isActive={currentPath === module.href}
+          tooltip={module.label}
+        >
+          <Icon />
+          <span>{module.label}</span>
+        </SidebarMenuButton>
+      ) : (
+        <SidebarMenuButton disabled tooltip={`${module.label} — Próximamente`}>
+          <Icon />
+          <span>{module.label}</span>
+        </SidebarMenuButton>
+      )}
+    </SidebarMenuItem>
+  );
+}
+
+function ModuleGroup({
+  label,
+  modules,
+  currentPath,
+}: {
+  label: string;
+  modules: SidebarModule[];
+  currentPath: string;
+}) {
+  if (modules.length === 0) return null;
+
+  return (
+    <SidebarGroup>
+      <SidebarGroupLabel>{label}</SidebarGroupLabel>
+      <SidebarGroupContent>
+        <SidebarMenu>
+          {modules.map((module) => renderModuleItem(module, currentPath))}
+        </SidebarMenu>
+      </SidebarGroupContent>
+    </SidebarGroup>
+  );
+}
+
 function getInitials(name: string): string {
   return name
     .split(" ")
@@ -54,6 +115,18 @@ export function AppSidebar() {
   if (!session) return null;
 
   const allowedModuleIds = new Set(SIDEBAR_MODULES_BY_ROLE[session.role]);
+  const allowedModules = SIDEBAR_MODULES.filter((module) =>
+    allowedModuleIds.has(module.id),
+  );
+
+  const useDomainGroups = DOMAIN_GROUPED_ROLES.includes(session.role);
+  const operationsModules = allowedModules.filter((module) =>
+    OPERATIONS_MODULE_IDS.includes(module.id),
+  );
+  const commercialModules = allowedModules.filter((module) =>
+    COMMERCIAL_MODULE_IDS.includes(module.id),
+  );
+
   const displayName = session.fullName ?? session.email;
 
   const handleLogout = async () => {
@@ -76,41 +149,26 @@ export function AppSidebar() {
       </SidebarHeader>
 
       <SidebarContent>
-        <SidebarGroup>
-          <SidebarGroupLabel>Módulos</SidebarGroupLabel>
-          <SidebarGroupContent>
-            <SidebarMenu>
-              {SIDEBAR_MODULES.filter((module) =>
-                allowedModuleIds.has(module.id),
-              ).map((module) => {
-                const Icon = SIDEBAR_MODULE_ICON[module.id];
-
-                return module.href ? (
-                  <SidebarMenuItem key={module.id}>
-                    <SidebarMenuButton
-                      render={<Link to={module.href} />}
-                      isActive={location.pathname === module.href}
-                      tooltip={module.label}
-                    >
-                      <Icon />
-                      <span>{module.label}</span>
-                    </SidebarMenuButton>
-                  </SidebarMenuItem>
-                ) : (
-                  <SidebarMenuItem key={module.id}>
-                    <SidebarMenuButton
-                      disabled
-                      tooltip={`${module.label} — Próximamente`}
-                    >
-                      <Icon />
-                      <span>{module.label}</span>
-                    </SidebarMenuButton>
-                  </SidebarMenuItem>
-                );
-              })}
-            </SidebarMenu>
-          </SidebarGroupContent>
-        </SidebarGroup>
+        {useDomainGroups ? (
+          <>
+            <ModuleGroup
+              label="Operaciones"
+              modules={operationsModules}
+              currentPath={location.pathname}
+            />
+            <ModuleGroup
+              label="Comercial"
+              modules={commercialModules}
+              currentPath={location.pathname}
+            />
+          </>
+        ) : (
+          <ModuleGroup
+            label="Módulos"
+            modules={allowedModules}
+            currentPath={location.pathname}
+          />
+        )}
       </SidebarContent>
 
       <SidebarFooter>

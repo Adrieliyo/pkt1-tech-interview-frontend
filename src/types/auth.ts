@@ -19,6 +19,13 @@ export interface LoginDto {
   password: string;
 }
 
+// Mirrors ShipmentTracker.Core/DTOs/Auth/CreateUserDto.cs — the employee's email and role are
+// derived server-side from the Employee record, not sent here.
+export interface CreateUserDto {
+  employeeId: number;
+  password: string;
+}
+
 export type ModuleId =
   | "shipments"
   | "branches"
@@ -37,7 +44,7 @@ export const SIDEBAR_MODULES: SidebarModule[] = [
   { id: "shipments", label: "Envíos", href: "/shipments" },
   { id: "branches", label: "Sucursales", href: "/branches" },
   { id: "customers", label: "Clientes", href: null },
-  { id: "employees", label: "Empleados", href: null },
+  { id: "employees", label: "Empleados", href: "/employees" },
   { id: "orders", label: "Órdenes", href: null },
   { id: "vehicles", label: "Vehículos", href: null },
 ];
@@ -53,7 +60,9 @@ export const SIDEBAR_MODULES_BY_ROLE: Record<Role, ModuleId[]> = {
   ],
   // BranchController allows BranchManager + Operator to read Branches (GetBranches/GetBranchById)
   // — see specs/003-branches-module/research.md Decision 1.
-  BranchManager: ["shipments", "branches"],
+  // EmployeeController restricts every action (including read) to BranchManager — Operator gets
+  // no access at all, unlike Branches — see specs/004-employees-module/research.md Decision 1.
+  BranchManager: ["shipments", "branches", "employees"],
   Operator: ["shipments", "branches"],
   WarehouseStaff: ["shipments"],
   Driver: [],
@@ -97,4 +106,15 @@ export function canViewBranches(role: Role): boolean {
  */
 export function canManageBranches(role: Role): boolean {
   return role === "BranchManager" || role === "SuperAdmin";
+}
+
+/**
+ * Mirrors UsersController's `POST /api/users` `[Authorize(Roles = Roles.SuperAdmin)]` (backend
+ * repo). Unlike every other permission helper in this file, this is NOT extended to
+ * `BranchManager` — the backend's own comment on that endpoint notes it deliberately does not
+ * rely on the SuperAdmin bypass handler and explicitly rejects `BranchManager` too, so only the
+ * literal `SuperAdmin` role can create a login account for an employee.
+ */
+export function canCreateUserAccounts(role: Role): boolean {
+  return role === "SuperAdmin";
 }
