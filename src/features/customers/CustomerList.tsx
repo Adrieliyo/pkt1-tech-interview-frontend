@@ -1,5 +1,12 @@
 import React, { useEffect, useState } from "react";
-import { CirclePlus, Eye, MoreVertical, Pencil, Power, PowerOff } from "lucide-react";
+import {
+  CirclePlus,
+  Eye,
+  MoreVertical,
+  Pencil,
+  Power,
+  PowerOff,
+} from "lucide-react";
 import {
   DEFAULT_PAGE_SIZE,
   deactivateCustomer,
@@ -58,9 +65,8 @@ const CustomerList: React.FC = () => {
   const [totalCount, setTotalCount] = useState(0);
 
   const [isDetailModalOpen, setIsDetailModalOpen] = useState(false);
-  const [detailCustomer, setDetailCustomer] = useState<CustomerDetailDto | null>(
-    null,
-  );
+  const [detailCustomer, setDetailCustomer] =
+    useState<CustomerDetailDto | null>(null);
   const [isCreateModalOpen, setIsCreateModalOpen] = useState(false);
 
   const [isEditModalOpen, setIsEditModalOpen] = useState(false);
@@ -84,7 +90,12 @@ const CustomerList: React.FC = () => {
     try {
       setPageError(null);
       setLoading(true);
-      const result = await getCustomers(onlyActive, type, pageToLoad, PAGE_SIZE);
+      const result = await getCustomers(
+        onlyActive,
+        type,
+        pageToLoad,
+        PAGE_SIZE,
+      );
       const totalPagesForResult = Math.max(
         1,
         Math.ceil(result.totalCount / PAGE_SIZE),
@@ -191,7 +202,7 @@ const CustomerList: React.FC = () => {
           Clientes
         </h2>
         <p className="mt-1 text-sm text-slate-500">
-          Consulta y filtra cada cliente.
+          Consulta, crea, modifica y filtra cada cliente.
         </p>
       </div>
 
@@ -307,7 +318,10 @@ const CustomerList: React.FC = () => {
                         >
                           <MoreVertical className="size-4" />
                         </DropdownMenuTrigger>
-                        <DropdownMenuContent align="end" className="min-w-56 p-1.5">
+                        <DropdownMenuContent
+                          align="end"
+                          className="min-w-56 p-1.5"
+                        >
                           <DropdownMenuItem
                             onClick={() => handleOpenDetailModal(customer)}
                             className="gap-2.5 px-2.5 py-2 text-[0.85rem]"
@@ -341,7 +355,11 @@ const CustomerList: React.FC = () => {
           </div>
         )}
 
-        <Pagination page={page} totalPages={totalPages} onPageChange={setPage} />
+        <Pagination
+          page={page}
+          totalPages={totalPages}
+          onPageChange={setPage}
+        />
       </div>
 
       <CustomerDetailModal

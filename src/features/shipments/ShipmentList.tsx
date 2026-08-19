@@ -1,19 +1,19 @@
 import React, { useEffect, useState } from "react";
 import {
   CirclePlus,
+  ClipboardList,
   History,
   MoreVertical,
-  PackagePlus,
   RefreshCw,
 } from "lucide-react";
 import {
   ApiError,
-  createShipment,
   DEFAULT_PAGE_SIZE,
   getShipmentByTrackingNumber,
   getShipments,
   updateShipmentStatus,
 } from "../../services/shipmentService";
+import { getOrderByNumber } from "../../services/orderService";
 import type { ShipmentDto, ShipmentStatus } from "../../types/shipment";
 import {
   SHIPMENT_STATUS_LABEL,
@@ -22,12 +22,12 @@ import {
 } from "../../types/shipment";
 import type { ShipmentEventDto } from "../../types/shipmentEvent";
 import { ShipEditModal } from "./ShipEditModal";
-import { ShipmentCreateModal } from "./ShipmentCreateModal";
 import { ShipmentEventsModal } from "./ShipmentEventsModal";
 import { RegisterEventModal } from "./RegisterEventModal";
 import { Pagination } from "../../components/Pagination";
 import { Select } from "../../components/Select";
 import { Button } from "../../components/ui/button";
+import { OrderNumberLabel } from "../../components/OrderNumberLabel";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -35,7 +35,8 @@ import {
   DropdownMenuTrigger,
 } from "../../components/ui/dropdown-menu";
 import { useSession } from "../../hooks/useSession";
-import { canManageShipments } from "../../types/auth";
+import { useOrderNumbers } from "../../hooks/useOrderNumbers";
+import { canManageShipments, canRegisterShipmentEvents } from "../../types/auth";
 
 const PAGE_SIZE = DEFAULT_PAGE_SIZE;
 const SEARCH_DEBOUNCE_MS = 400;
@@ -43,13 +44,15 @@ const SEARCH_DEBOUNCE_MS = 400;
 const ShipmentList: React.FC = () => {
   const { session } = useSession();
   const canManage = session ? canManageShipments(session.role) : false;
+  const canRegisterEvents = session
+    ? canRegisterShipmentEvents(session.role)
+    : false;
 
   const [shipments, setShipments] = useState<ShipmentDto[]>([]);
   const [loading, setLoading] = useState<boolean>(true);
   const [pageError, setPageError] = useState<string | null>(null);
 
   const [savingEdit, setSavingEdit] = useState(false);
-  const [savingCreate, setSavingCreate] = useState(false);
 
   const [isEditModalOpen, setIsEditModalOpen] = useState(false);
   const [selectedShipment, setSelectedShipment] = useState<ShipmentDto | null>(
@@ -57,10 +60,6 @@ const ShipmentList: React.FC = () => {
   );
   const [selectedStatus, setSelectedStatus] = useState<ShipmentStatus>(0);
   const [editModalError, setEditModalError] = useState<string | null>(null);
-
-  const [isCreateModalOpen, setIsCreateModalOpen] = useState(false);
-  const [recipient, setRecipient] = useState("");
-  const [createModalError, setCreateModalError] = useState<string | null>(null);
 
   const [isEventsModalOpen, setIsEventsModalOpen] = useState(false);
   const [eventsShipment, setEventsShipment] = useState<ShipmentDto | null>(
@@ -77,6 +76,8 @@ const ShipmentList: React.FC = () => {
   );
   const [trackingSearch, setTrackingSearch] = useState("");
   const [debouncedSearch, setDebouncedSearch] = useState("");
+  const [orderNumberFilter, setOrderNumberFilter] = useState("");
+  const [debouncedOrderNumberFilter, setDebouncedOrderNumberFilter] = useState("");
   const [page, setPage] = useState(1);
   const [totalCount, setTotalCount] = useState(0);
 
@@ -84,12 +85,13 @@ const ShipmentList: React.FC = () => {
 
   const loadShipments = async (
     status: ShipmentStatus | undefined,
+    orderId: number | undefined,
     pageToLoad: number,
   ) => {
     try {
       setPageError(null);
       setLoading(true);
-      const result = await getShipments(status, pageToLoad, PAGE_SIZE);
+      const result = await getShipments(status, orderId, pageToLoad, PAGE_SIZE);
       const totalPagesForResult = Math.max(
         1,
         Math.ceil(result.totalCount / PAGE_SIZE),
@@ -138,14 +140,47 @@ const ShipmentList: React.FC = () => {
   }, [trackingSearch]);
 
   useEffect(() => {
+    const handle = setTimeout(() => {
+      setDebouncedOrderNumberFilter(orderNumberFilter.trim());
+      setPage(1);
+    }, SEARCH_DEBOUNCE_MS);
+
+    return () => clearTimeout(handle);
+  }, [orderNumberFilter]);
+
+  useEffect(() => {
     const status = statusFilter === "all" ? undefined : statusFilter;
 
     if (debouncedSearch) {
       void searchByTrackingNumber(debouncedSearch);
+    } else if (debouncedOrderNumberFilter) {
+      // Filters shipments by order number: an exact-match lookup (same convention as the guía
+      // search above and as Orders' own order-number search), resolved to an orderId via the
+      // existing GET /api/orders/number/{orderNumber} endpoint, then combined with the status
+      // filter through the same paginated getShipments call. A nonexistent order number yields
+      // zero shipments rather than an error — there's nothing to match, same as an empty result
+      // set for any other filter.
+      void (async () => {
+        try {
+          setPageError(null);
+          setLoading(true);
+          const order = await getOrderByNumber(debouncedOrderNumberFilter);
+          await loadShipments(status, order.id, page);
+        } catch (err) {
+          if (err instanceof ApiError && err.status === 404) {
+            setShipments([]);
+            setTotalCount(0);
+            setLoading(false);
+          } else {
+            setPageError(err instanceof Error ? err.message : "Error desconocido");
+            setLoading(false);
+          }
+        }
+      })();
     } else {
-      void loadShipments(status, page);
+      void loadShipments(status, undefined, page);
     }
-  }, [statusFilter, page, debouncedSearch]);
+  }, [statusFilter, page, debouncedSearch, debouncedOrderNumberFilter]);
 
   const handleOpenEditModal = (shipment: ShipmentDto) => {
     setSelectedShipment(shipment);
@@ -223,48 +258,10 @@ const ShipmentList: React.FC = () => {
     }
   };
 
-  const handleOpenCreateModal = () => {
-    setRecipient("");
-    setCreateModalError(null);
-    setIsCreateModalOpen(true);
-  };
-
-  const handleCloseCreateModal = () => {
-    setIsCreateModalOpen(false);
-    setRecipient("");
-    setCreateModalError(null);
-  };
-
-  const handleCreateShipment = async () => {
-    const trimmedRecipient = recipient.trim();
-
-    if (!trimmedRecipient) {
-      setCreateModalError("El nombre del destinatario es obligatorio.");
-      return;
-    }
-
-    try {
-      setSavingCreate(true);
-      setCreateModalError(null);
-
-      await createShipment({ recipient: trimmedRecipient });
-
-      const status = statusFilter === "all" ? undefined : statusFilter;
-      if (debouncedSearch) {
-        setTrackingSearch("");
-        setDebouncedSearch("");
-      }
-      await loadShipments(status, 1);
-      setPage(1);
-      handleCloseCreateModal();
-    } catch (err) {
-      setCreateModalError(
-        err instanceof Error ? err.message : "Error desconocido",
-      );
-    } finally {
-      setSavingCreate(false);
-    }
-  };
+  const orderIds = shipments
+    .filter((shipment): shipment is ShipmentDto & { orderId: number } => shipment.orderId !== null)
+    .map((shipment) => shipment.orderId);
+  const orderNumbers = useOrderNumbers(orderIds);
 
   if (loading) {
     return <p className="px-4 py-10 text-slate-600">Cargando envíos...</p>;
@@ -310,6 +307,18 @@ const ShipmentList: React.FC = () => {
           />
         </div>
 
+        <div className="relative w-full sm:w-60">
+          <ClipboardList className="pointer-events-none absolute left-3.5 top-1/2 size-4.5 -translate-y-1/2 text-slate-400" />
+
+          <input
+            type="text"
+            value={orderNumberFilter}
+            onChange={(e) => setOrderNumberFilter(e.target.value)}
+            placeholder="Filtrar por número de orden..."
+            className="h-11 w-full rounded-xl border border-slate-300 bg-white py-2.5 pl-10 pr-4 text-sm text-slate-700 shadow-sm outline-none transition focus:border-slate-400"
+          />
+        </div>
+
         <Select
           className="sm:w-56"
           value={statusFilter === "all" ? "all" : String(statusFilter)}
@@ -342,17 +351,6 @@ const ShipmentList: React.FC = () => {
             })),
           ]}
         />
-
-        {canManage ? (
-          <button
-            type="button"
-            onClick={handleOpenCreateModal}
-            className="inline-flex h-11 items-center gap-2 rounded-xl bg-slate-900 px-4 text-sm font-medium text-white transition hover:bg-slate-700"
-          >
-            <PackagePlus className="size-4" />
-            Nuevo envío
-          </button>
-        ) : null}
       </div>
 
       <div className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
@@ -375,7 +373,7 @@ const ShipmentList: React.FC = () => {
                     Estado
                   </th>
                   <th className="px-6 py-4 text-xs font-semibold uppercase tracking-wide text-slate-500">
-                    Fecha creación
+                    Orden
                   </th>
                   <th className="w-12 px-3 py-4">
                     <span className="sr-only">Acciones</span>
@@ -403,8 +401,12 @@ const ShipmentList: React.FC = () => {
                       </span>
                     </td>
 
-                    <td className="whitespace-nowrap px-6 py-4 text-sm text-slate-600">
-                      {new Date(shipment.createdAt).toLocaleDateString()}
+                    <td className="whitespace-nowrap px-6 py-4 text-sm text-slate-700">
+                      {shipment.orderId === null ? (
+                        <span className="text-slate-400">Envío directo</span>
+                      ) : (
+                        <OrderNumberLabel state={orderNumbers[shipment.orderId]} />
+                      )}
                     </td>
 
                     <td className="whitespace-nowrap px-3 py-4 text-sm">
@@ -440,6 +442,7 @@ const ShipmentList: React.FC = () => {
                             Mostrar historial del envío
                           </DropdownMenuItem>
                           <DropdownMenuItem
+                            disabled={!canRegisterEvents}
                             onClick={() =>
                               handleOpenRegisterEventModal(shipment)
                             }
@@ -474,16 +477,6 @@ const ShipmentList: React.FC = () => {
         onStatusChange={setSelectedStatus}
         onClose={handleCloseEditModal}
         onSave={handleSaveStatus}
-      />
-
-      <ShipmentCreateModal
-        isOpen={isCreateModalOpen}
-        recipient={recipient}
-        isSaving={savingCreate}
-        errorMessage={createModalError}
-        onRecipientChange={setRecipient}
-        onClose={handleCloseCreateModal}
-        onSave={handleCreateShipment}
       />
 
       <ShipmentEventsModal

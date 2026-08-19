@@ -1,5 +1,12 @@
 import React, { useEffect, useState } from "react";
-import { CirclePlus, Eye, MoreVertical, Pencil, Power, PowerOff } from "lucide-react";
+import {
+  CirclePlus,
+  Eye,
+  MoreVertical,
+  Pencil,
+  Power,
+  PowerOff,
+} from "lucide-react";
 import {
   DEFAULT_PAGE_SIZE,
   deactivateBranch,
@@ -181,7 +188,7 @@ const BranchList: React.FC = () => {
           Sucursales
         </h2>
         <p className="mt-1 text-sm text-slate-500">
-          Consulta y filtra cada sucursal.
+          Consulta, crea, modifica y filtra cada sucursal.
         </p>
       </div>
 
@@ -309,7 +316,10 @@ const BranchList: React.FC = () => {
                         >
                           <MoreVertical className="size-4" />
                         </DropdownMenuTrigger>
-                        <DropdownMenuContent align="end" className="min-w-56 p-1.5">
+                        <DropdownMenuContent
+                          align="end"
+                          className="min-w-56 p-1.5"
+                        >
                           <DropdownMenuItem
                             onClick={() => handleOpenDetailModal(branch)}
                             className="gap-2.5 px-2.5 py-2 text-[0.85rem]"
@@ -343,7 +353,11 @@ const BranchList: React.FC = () => {
           </div>
         )}
 
-        <Pagination page={page} totalPages={totalPages} onPageChange={setPage} />
+        <Pagination
+          page={page}
+          totalPages={totalPages}
+          onPageChange={setPage}
+        />
       </div>
 
       <BranchDetailModal

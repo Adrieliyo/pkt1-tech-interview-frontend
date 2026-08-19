@@ -1,3 +1,4 @@
+import { useEffect, useState } from "react";
 import { X } from "lucide-react";
 import type { OrderDto } from "../../types/order";
 import {
@@ -5,6 +6,11 @@ import {
   PICKUP_TYPE_LABEL,
   SERVICE_TYPE_LABEL,
 } from "../../types/order";
+import type { ShipmentDto } from "../../types/shipment";
+import { SHIPMENT_STATUS_LABEL } from "../../types/shipment";
+import { getShipmentsByOrder } from "../../services/orderService";
+import { customerNameLabel, useCustomerName } from "../../hooks/useCustomerNames";
+import { ApiError } from "../../services/apiClient";
 
 type OrderDetailModalProps = {
   isOpen: boolean;
@@ -13,6 +19,49 @@ type OrderDetailModalProps = {
 };
 
 export function OrderDetailModal({ isOpen, order, onClose }: OrderDetailModalProps) {
+  const [shipments, setShipments] = useState<ShipmentDto[]>([]);
+  const [shipmentsLoading, setShipmentsLoading] = useState(false);
+  const [shipmentsError, setShipmentsError] = useState<string | null>(null);
+
+  const orderId = order?.id ?? null;
+  const shipmentsCount = order?.shipmentsCount ?? 0;
+  const customerNameState = useCustomerName(isOpen ? (order?.customerId ?? null) : null);
+
+  useEffect(() => {
+    let cancelled = false;
+
+    async function loadShipments() {
+      if (!isOpen || orderId === null || shipmentsCount === 0) {
+        if (!cancelled) {
+          setShipments([]);
+          setShipmentsError(null);
+        }
+        return;
+      }
+
+      try {
+        setShipmentsLoading(true);
+        setShipmentsError(null);
+        const result = await getShipmentsByOrder(orderId, 1, 10);
+        if (!cancelled) setShipments(result.items);
+      } catch (err) {
+        if (!cancelled) {
+          setShipmentsError(
+            err instanceof ApiError ? err.message : "No se pudieron cargar los envíos.",
+          );
+        }
+      } finally {
+        if (!cancelled) setShipmentsLoading(false);
+      }
+    }
+
+    void loadShipments();
+
+    return () => {
+      cancelled = true;
+    };
+  }, [isOpen, orderId, shipmentsCount]);
+
   if (!isOpen || !order) return null;
 
   return (
@@ -24,7 +73,7 @@ export function OrderDetailModal({ isOpen, order, onClose }: OrderDetailModalPro
               {order.orderNumber}
             </h2>
             <p className="mt-1 text-sm text-slate-500">
-              {ORDER_STATUS_LABEL[order.status]} — {`Cliente #${order.customerId}`}
+              {ORDER_STATUS_LABEL[order.status]} — {customerNameLabel(customerNameState)}
             </p>
           </div>
 
@@ -177,6 +226,47 @@ export function OrderDetailModal({ isOpen, order, onClose }: OrderDetailModalPro
               </div>
             </div>
           </div>
+
+          {order.shipmentsCount > 0 ? (
+            <div>
+              <div className="mb-2 flex items-center justify-between">
+                <p className="text-xs font-medium uppercase tracking-wide text-slate-400">
+                  Envíos generados ({order.shipmentsCount})
+                </p>
+                <span
+                  className={`inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-medium ${
+                    order.isFulfilled
+                      ? "bg-green-100 text-green-700"
+                      : "bg-amber-100 text-amber-700"
+                  }`}
+                >
+                  {order.isFulfilled ? "Cumplida" : "Pendiente"}
+                </span>
+              </div>
+
+              {shipmentsLoading ? (
+                <p className="text-sm text-slate-500">Cargando envíos...</p>
+              ) : shipmentsError ? (
+                <p className="text-sm text-red-600">{shipmentsError}</p>
+              ) : (
+                <ul className="divide-y divide-slate-100 overflow-hidden rounded-xl border border-slate-200">
+                  {shipments.map((shipment) => (
+                    <li
+                      key={shipment.id}
+                      className="flex items-center justify-between gap-3 px-3 py-2 text-sm"
+                    >
+                      <span className="font-medium text-slate-800">
+                        {shipment.trackingNumber}
+                      </span>
+                      <span className="inline-flex items-center rounded-full bg-slate-100 px-2.5 py-0.5 text-xs font-medium text-slate-700">
+                        {SHIPMENT_STATUS_LABEL[shipment.status]}
+                      </span>
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </div>
+          ) : null}
         </div>
       </div>
     </div>

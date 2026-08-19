@@ -5,6 +5,17 @@ export type Role =
   | "WarehouseStaff"
   | "SuperAdmin";
 
+// Spanish display labels for the logged-in user's role (e.g. sidebar footer). Deliberately
+// separate from EMPLOYEE_ROLE_LABEL (types/employee.ts) — Role is the auth/session role and
+// includes SuperAdmin, which EmployeeRole does not.
+export const ROLE_LABEL: Record<Role, string> = {
+  BranchManager: "Gerente de sucursal",
+  Operator: "Operador",
+  Driver: "Conductor",
+  WarehouseStaff: "Personal de almacén",
+  SuperAdmin: "Administrador",
+};
+
 export interface UserSessionDto {
   userId: string;
   email: string;
@@ -93,10 +104,23 @@ export function canManageShipments(role: Role): boolean {
 }
 
 /**
+ * Mirrors ShipmentEventController's `POST /api/shipments/{id}/events`
+ * `[Authorize(Roles = "BranchManager,Operator,Driver")]` — WarehouseStaff is deliberately excluded:
+ * they can view a shipment's event history but never register a new event, that's exclusive to
+ * BranchManager/Operator (registering on a driver's behalf) and Driver themselves. SuperAdmin
+ * passes via the same role-check bypass as canManageShipments.
+ */
+export function canRegisterShipmentEvents(role: Role): boolean {
+  return (
+    role === "BranchManager" || role === "Operator" || role === "Driver" || role === "SuperAdmin"
+  );
+}
+
+/**
  * Mirrors EmployeeController's class-level `[Authorize(Roles = Roles.BranchManager)]` (backend
  * repo) — only BranchManager and SuperAdmin (via the same role-check bypass as
- * canManageShipments) can query the employee directory. Operator/WarehouseStaff can register a
- * shipment event but cannot look up a driver by name — they must enter an employee ID manually.
+ * canManageShipments) can query the employee directory. Operator can register a shipment event
+ * but cannot look up a driver by name — they must enter an employee ID manually.
  */
 export function canViewEmployees(role: Role): boolean {
   return role === "BranchManager" || role === "SuperAdmin";

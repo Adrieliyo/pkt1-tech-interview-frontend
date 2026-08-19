@@ -1,9 +1,4 @@
-import type {
-  ShipmentDto,
-  CreateShipmentDto,
-  ShipmentStatus,
-  PagedResult,
-} from "../types/shipment";
+import type { ShipmentDto, ShipmentStatus, PagedResult } from "../types/shipment";
 import { API_BASE_URL as API_ROOT, ApiError, throwIfNotOk } from "./apiClient";
 
 const API_BASE_URL = `${API_ROOT}/shipment`;
@@ -14,11 +9,13 @@ export { ApiError };
 
 export const getShipments = async (
   status?: ShipmentStatus,
+  orderId?: number,
   page = 1,
   pageSize = DEFAULT_PAGE_SIZE,
 ): Promise<PagedResult<ShipmentDto>> => {
   const params = new URLSearchParams();
   if (status !== undefined) params.set("status", String(status));
+  if (orderId !== undefined) params.set("orderId", String(orderId));
   params.set("page", String(page));
   params.set("pageSize", String(pageSize));
 
@@ -43,21 +40,6 @@ export const getShipmentByTrackingNumber = async (
   const response = await fetch(`${API_BASE_URL}/${trackingNumber}`, {
     credentials: "include",
   });
-  await throwIfNotOk(response);
-
-  return response.json();
-};
-
-export const createShipment = async (
-  data: CreateShipmentDto,
-): Promise<ShipmentDto> => {
-  const response = await fetch(API_BASE_URL, {
-    method: "POST",
-    credentials: "include",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify(data),
-  });
-
   await throwIfNotOk(response);
 
   return response.json();

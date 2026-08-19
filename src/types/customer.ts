@@ -48,6 +48,14 @@ export interface CustomerDetailDto {
   business: BusinessDetailDto | null;
 }
 
+/** Full name for Individual, business name for Business — the label shown wherever a customer's
+ * name (not their raw id) should be displayed. */
+export function customerDisplayName(customer: CustomerDetailDto): string {
+  return customer.type === "Individual"
+    ? `${customer.individual?.firstName ?? ""} ${customer.individual?.lastName ?? ""}`.trim()
+    : (customer.business?.businessName ?? "");
+}
+
 // Mirrors ShipmentTracker.Core/DTOs/Customers/CreateIndividualCustomerDto.cs
 export interface CreateIndividualCustomerDto {
   email: string;

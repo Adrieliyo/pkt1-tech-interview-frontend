@@ -1,5 +1,4 @@
 import type { ShipmentStatusName } from "./shipment";
-import type { Role } from "./auth";
 
 // Mirrors ShipmentTracker.Core/Enums/ShipmentEventType.cs — persisted/serialized as string.
 export type ShipmentEventType =
@@ -73,16 +72,12 @@ export interface RegisterEventDto {
   occurredAt: string;
 }
 
-/**
- * Mirrors ShipmentEventService.WarehouseStaffAllowedTypes / RegisterEventAsync's role gate:
- * WarehouseStaff can only register the three warehouse event types, never OutForDelivery.
- * All other roles that can reach this screen (BranchManager, Operator, SuperAdmin) may register
- * any of the four registerable types.
- */
-export function getRegisterableEventTypes(role: Role): RegisterableEventType[] {
-  if (role === "WarehouseStaff") {
-    return ["ReceivedAtBranch", "DepartedFromBranch", "InTransit"];
-  }
-
-  return ["OutForDelivery", "ReceivedAtBranch", "DepartedFromBranch", "InTransit"];
-}
+// Every role that can reach RegisterEventModal (canRegisterShipmentEvents, types/auth.ts —
+// WarehouseStaff is excluded and never opens this modal) may register any of the four
+// registerable types; there's no longer a role-specific subset.
+export const REGISTERABLE_EVENT_TYPES: RegisterableEventType[] = [
+  "OutForDelivery",
+  "ReceivedAtBranch",
+  "DepartedFromBranch",
+  "InTransit",
+];

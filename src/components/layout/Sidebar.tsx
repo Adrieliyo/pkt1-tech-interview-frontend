@@ -12,7 +12,7 @@ import type { LucideIcon } from "lucide-react";
 import { Link, useLocation } from "react-router-dom";
 import { useSession } from "../../hooks/useSession";
 import type { ModuleId, Role, SidebarModule } from "../../types/auth";
-import { SIDEBAR_MODULES, SIDEBAR_MODULES_BY_ROLE } from "../../types/auth";
+import { ROLE_LABEL, SIDEBAR_MODULES, SIDEBAR_MODULES_BY_ROLE } from "../../types/auth";
 import {
   Sidebar as SidebarPrimitive,
   SidebarContent,
@@ -182,7 +182,7 @@ export function AppSidebar() {
               {displayName}
             </p>
             <p className="truncate text-xs text-sidebar-foreground/70">
-              {session.role}
+              {ROLE_LABEL[session.role]}
             </p>
           </div>
 

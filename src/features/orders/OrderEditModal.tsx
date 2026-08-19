@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { X } from "lucide-react";
 import { updateOrder } from "../../services/orderService";
+import { customerNameLabel, useCustomerName } from "../../hooks/useCustomerNames";
 import { ApiError } from "../../services/apiClient";
 import type { OrderDto, OrderFormValues, UpdateOrderDto } from "../../types/order";
 import { OrderForm } from "./OrderForm";
@@ -47,6 +48,7 @@ function toDatetimeLocalValue(iso: string | null): string {
 export function OrderEditModal({ isOpen, order, onClose, onUpdated }: OrderEditModalProps) {
   const [isSaving, setIsSaving] = useState(false);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
+  const customerNameState = useCustomerName(isOpen ? (order?.customerId ?? null) : null);
 
   if (!isOpen || !order) return null;
 
@@ -94,7 +96,7 @@ export function OrderEditModal({ isOpen, order, onClose, onUpdated }: OrderEditM
           <OrderForm
             key={order.id}
             mode="edit"
-            fixedCustomerLabel={`Cliente #${order.customerId}`}
+            fixedCustomerLabel={customerNameLabel(customerNameState)}
             initialValues={{
               customerId: order.customerId,
               originBranchId: order.originBranchId,

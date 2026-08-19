@@ -5,7 +5,7 @@ import type {
   OrderStatus,
   UpdateOrderDto,
 } from "../types/order";
-import type { PagedResult } from "../types/shipment";
+import type { PagedResult, ShipmentDto } from "../types/shipment";
 import { API_BASE_URL as API_ROOT, ApiError, throwIfNotOk } from "./apiClient";
 
 const API_BASE_URL = `${API_ROOT}/orders`;
@@ -109,4 +109,29 @@ export const convertOrder = async (id: number): Promise<ConvertOrderResultDto> =
   });
   await throwIfNotOk(response);
   return response.json();
+};
+
+// GET /api/orders/{id}/shipments — envíos generados a partir de una orden (relación 1:N).
+export const getShipmentsByOrder = async (
+  id: number,
+  page = 1,
+  pageSize = DEFAULT_PAGE_SIZE,
+): Promise<PagedResult<ShipmentDto>> => {
+  const params = new URLSearchParams();
+  params.set("page", String(page));
+  params.set("pageSize", String(pageSize));
+
+  const response = await fetch(`${API_BASE_URL}/${id}/shipments?${params.toString()}`, {
+    credentials: "include",
+  });
+  await throwIfNotOk(response);
+
+  const items: ShipmentDto[] = await response.json();
+
+  return {
+    items,
+    page: Number(response.headers.get("X-Page")) || page,
+    pageSize: Number(response.headers.get("X-Page-Size")) || pageSize,
+    totalCount: Number(response.headers.get("X-Total-Count")) || items.length,
+  };
 };

@@ -11,10 +11,9 @@ export interface ShipmentDto {
   status: ShipmentStatus;
   createdAt: string;
   deliveredAt?: string | null;
-}
-
-export interface CreateShipmentDto {
-  recipient: string;
+  // Order that generated this shipment via ConvertToShipmentAsync. Null for shipments created
+  // directly via POST /api/shipment (no order involved).
+  orderId: number | null;
 }
 
 export interface PagedResult<T> {

@@ -49,7 +49,9 @@ const ACTIVE_FILTER_OPTIONS = [
 
 const EmployeeList: React.FC = () => {
   const { session } = useSession();
-  const canCreateAccounts = session ? canCreateUserAccounts(session.role) : false;
+  const canCreateAccounts = session
+    ? canCreateUserAccounts(session.role)
+    : false;
 
   const [employees, setEmployees] = useState<EmployeeDto[]>([]);
   const [loading, setLoading] = useState<boolean>(true);
@@ -65,7 +67,9 @@ const EmployeeList: React.FC = () => {
   const [totalCount, setTotalCount] = useState(0);
 
   const [isDetailModalOpen, setIsDetailModalOpen] = useState(false);
-  const [detailEmployee, setDetailEmployee] = useState<EmployeeDto | null>(null);
+  const [detailEmployee, setDetailEmployee] = useState<EmployeeDto | null>(
+    null,
+  );
 
   const [isCreateModalOpen, setIsCreateModalOpen] = useState(false);
 
@@ -241,7 +245,7 @@ const EmployeeList: React.FC = () => {
           Empleados
         </h2>
         <p className="mt-1 text-sm text-slate-500">
-          Consulta y filtra cada empleado.
+          Consulta, crea, modifica y filtra cada empleado.
         </p>
       </div>
 
@@ -379,7 +383,10 @@ const EmployeeList: React.FC = () => {
                         >
                           <MoreVertical className="size-4" />
                         </DropdownMenuTrigger>
-                        <DropdownMenuContent align="end" className="min-w-56 p-1.5">
+                        <DropdownMenuContent
+                          align="end"
+                          className="min-w-56 p-1.5"
+                        >
                           <DropdownMenuItem
                             onClick={() => handleOpenDetailModal(employee)}
                             className="gap-2.5 px-2.5 py-2 text-[0.85rem]"
@@ -422,7 +429,11 @@ const EmployeeList: React.FC = () => {
           </div>
         )}
 
-        <Pagination page={page} totalPages={totalPages} onPageChange={setPage} />
+        <Pagination
+          page={page}
+          totalPages={totalPages}
+          onPageChange={setPage}
+        />
       </div>
 
       <EmployeeDetailModal

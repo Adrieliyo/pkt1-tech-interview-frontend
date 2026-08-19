@@ -7,8 +7,8 @@ import type {
   ShipmentEventDto,
 } from "../../types/shipmentEvent";
 import {
+  REGISTERABLE_EVENT_TYPES,
   SHIPMENT_EVENT_TYPE_LABEL,
-  getRegisterableEventTypes,
 } from "../../types/shipmentEvent";
 import type { UserSessionDto } from "../../types/auth";
 import { canViewEmployees } from "../../types/auth";
@@ -38,11 +38,10 @@ export function RegisterEventModal({
   onClose,
   onRegistered,
 }: RegisterEventModalProps) {
-  const registerableTypes = getRegisterableEventTypes(session.role);
   const canPickDriver = canViewEmployees(session.role);
 
   const [eventType, setEventType] = useState<RegisterableEventType>(
-    registerableTypes[0],
+    REGISTERABLE_EVENT_TYPES[0],
   );
   const [employeeId, setEmployeeId] = useState("");
   const [locationLabel, setLocationLabel] = useState("");
@@ -88,7 +87,7 @@ export function RegisterEventModal({
   if (!isOpen || !shipment) return null;
 
   const resetAndClose = () => {
-    setEventType(registerableTypes[0]);
+    setEventType(REGISTERABLE_EVENT_TYPES[0]);
     setEmployeeId("");
     setLocationLabel("");
     setNotes("");
@@ -171,7 +170,7 @@ export function RegisterEventModal({
               }}
               className="w-full rounded-xl border border-slate-300 bg-white px-4 py-3 text-sm text-slate-700 shadow-sm outline-none transition focus:border-slate-400"
             >
-              {registerableTypes.map((type) => (
+              {REGISTERABLE_EVENT_TYPES.map((type) => (
                 <option key={type} value={type}>
                   {SHIPMENT_EVENT_TYPE_LABEL[type]}
                 </option>

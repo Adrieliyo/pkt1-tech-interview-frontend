@@ -16,13 +16,23 @@ import {
   getOrders,
 } from "../../services/orderService";
 import { ApiError } from "../../services/apiClient";
-import type { ConvertOrderResultDto, OrderDto, OrderStatus } from "../../types/order";
-import { ORDER_STATUS_LABEL, ORDER_STATUS_OPTIONS, SERVICE_TYPE_LABEL } from "../../types/order";
+import type {
+  ConvertOrderResultDto,
+  OrderDto,
+  OrderStatus,
+} from "../../types/order";
+import {
+  ORDER_STATUS_LABEL,
+  ORDER_STATUS_OPTIONS,
+  SERVICE_TYPE_LABEL,
+} from "../../types/order";
 import { canConvertOrders } from "../../types/auth";
 import { useSession } from "../../hooks/useSession";
+import { useCustomerNames } from "../../hooks/useCustomerNames";
 import { Pagination } from "../../components/Pagination";
 import { Select } from "../../components/Select";
 import { ConfirmDialog } from "../../components/ConfirmDialog";
+import { CustomerNameLabel } from "../../components/CustomerNameLabel";
 import { Button } from "../../components/ui/button";
 import {
   DropdownMenu,
@@ -61,8 +71,13 @@ const ACTION_CONFIG: Record<
   convert: {
     title: "Convertir a envío",
     confirmLabel: "Convertir",
+    // order.shipmentsCount no está disponible aquí: viene del listado paginado (GET /api/orders),
+    // que no lo calcula (evita N+1 en el backend — ver data-model.md). Solo GET /api/orders/{id}
+    // (OrderDetailModal) lo calcula de verdad, así que este mensaje no puede mostrar el conteo.
     message: (order) =>
-      `¿Deseas convertir la orden "${order.orderNumber}" en un envío?`,
+      order.status === "Converted"
+        ? `La orden "${order.orderNumber}" ya tiene envíos generados. ¿Deseas generar uno adicional?`
+        : `¿Deseas convertir la orden "${order.orderNumber}" en un envío?`,
   },
 };
 
@@ -85,7 +100,8 @@ const OrderList: React.FC = () => {
   const [detailOrder, setDetailOrder] = useState<OrderDto | null>(null);
 
   const [orderNumberSearch, setOrderNumberSearch] = useState("");
-  const [debouncedOrderNumberSearch, setDebouncedOrderNumberSearch] = useState("");
+  const [debouncedOrderNumberSearch, setDebouncedOrderNumberSearch] =
+    useState("");
 
   const [isCreateModalOpen, setIsCreateModalOpen] = useState(false);
 
@@ -95,8 +111,11 @@ const OrderList: React.FC = () => {
   const [actionTarget, setActionTarget] = useState<ActionTarget | null>(null);
   const [isActing, setIsActing] = useState(false);
   const [actionError, setActionError] = useState<string | null>(null);
-  const [convertResult, setConvertResult] = useState<ConvertOrderResultDto | null>(
-    null,
+  const [convertResult, setConvertResult] =
+    useState<ConvertOrderResultDto | null>(null);
+
+  const customerNames = useCustomerNames(
+    orders.map((order) => order.customerId),
   );
 
   const totalPages = Math.max(1, Math.ceil(totalCount / PAGE_SIZE));
@@ -232,7 +251,7 @@ const OrderList: React.FC = () => {
           Órdenes
         </h2>
         <p className="mt-1 text-sm text-slate-500">
-          Consulta y filtra cada orden.
+          Consulta, crea, modifica y filtra cada orden.
         </p>
       </div>
 
@@ -327,7 +346,9 @@ const OrderList: React.FC = () => {
                     </td>
 
                     <td className="whitespace-nowrap px-6 py-4 text-sm text-slate-700">
-                      {`Cliente #${order.customerId}`}
+                      <CustomerNameLabel
+                        state={customerNames[order.customerId]}
+                      />
                     </td>
 
                     <td className="whitespace-nowrap px-6 py-4 text-sm">
@@ -357,7 +378,10 @@ const OrderList: React.FC = () => {
                         >
                           <MoreVertical className="size-4" />
                         </DropdownMenuTrigger>
-                        <DropdownMenuContent align="end" className="min-w-56 p-1.5">
+                        <DropdownMenuContent
+                          align="end"
+                          className="min-w-56 p-1.5"
+                        >
                           <DropdownMenuItem
                             onClick={() => handleOpenDetailModal(order)}
                             className="gap-2.5 px-2.5 py-2 text-[0.85rem]"
@@ -376,7 +400,9 @@ const OrderList: React.FC = () => {
                           ) : null}
                           {order.status === "Pending" ? (
                             <DropdownMenuItem
-                              onClick={() => setActionTarget({ order, action: "confirm" })}
+                              onClick={() =>
+                                setActionTarget({ order, action: "confirm" })
+                              }
                               className="gap-2.5 px-2.5 py-2 text-[0.85rem]"
                             >
                               <CircleCheck />
@@ -385,20 +411,28 @@ const OrderList: React.FC = () => {
                           ) : null}
                           {order.status === "Pending" ? (
                             <DropdownMenuItem
-                              onClick={() => setActionTarget({ order, action: "cancel" })}
+                              onClick={() =>
+                                setActionTarget({ order, action: "cancel" })
+                              }
                               className="gap-2.5 px-2.5 py-2 text-[0.85rem]"
                             >
                               <CircleX />
                               Cancelar
                             </DropdownMenuItem>
                           ) : null}
-                          {order.status === "Confirmed" && canConvert ? (
+                          {(order.status === "Confirmed" ||
+                            order.status === "Converted") &&
+                          canConvert ? (
                             <DropdownMenuItem
-                              onClick={() => setActionTarget({ order, action: "convert" })}
+                              onClick={() =>
+                                setActionTarget({ order, action: "convert" })
+                              }
                               className="gap-2.5 px-2.5 py-2 text-[0.85rem]"
                             >
                               <Truck />
-                              Convertir a envío
+                              {order.status === "Converted"
+                                ? "Generar otro envío"
+                                : "Convertir a envío"}
                             </DropdownMenuItem>
                           ) : null}
                         </DropdownMenuContent>
@@ -411,7 +445,11 @@ const OrderList: React.FC = () => {
           </div>
         )}
 
-        <Pagination page={page} totalPages={totalPages} onPageChange={setPage} />
+        <Pagination
+          page={page}
+          totalPages={totalPages}
+          onPageChange={setPage}
+        />
       </div>
 
       <OrderDetailModal
@@ -436,8 +474,16 @@ const OrderList: React.FC = () => {
       <ConfirmDialog
         isOpen={actionTarget !== null}
         title={actionTarget ? ACTION_CONFIG[actionTarget.action].title : ""}
-        message={actionTarget ? ACTION_CONFIG[actionTarget.action].message(actionTarget.order) : ""}
-        confirmLabel={actionTarget ? ACTION_CONFIG[actionTarget.action].confirmLabel : undefined}
+        message={
+          actionTarget
+            ? ACTION_CONFIG[actionTarget.action].message(actionTarget.order)
+            : ""
+        }
+        confirmLabel={
+          actionTarget
+            ? ACTION_CONFIG[actionTarget.action].confirmLabel
+            : undefined
+        }
         isConfirming={isActing}
         onConfirm={() => void handleConfirmAction()}
         onCancel={handleCloseActionDialog}

@@ -69,6 +69,11 @@ export interface OrderDto {
   notes: string | null;
   createdAt: string;
   updatedAt: string | null;
+  // Calculados bajo demanda por el backend a partir de los Shipments asociados a esta orden — no
+  // son valores persistidos. shipmentsCount es 0 y isFulfilled es false para una orden que nunca
+  // se convirtió. Ver specs/009-order-multi-shipments/data-model.md.
+  shipmentsCount: number;
+  isFulfilled: boolean;
 }
 
 // Mirrors ShipmentTracker.Core/DTOs/Orders/CreateOrderDto.cs
