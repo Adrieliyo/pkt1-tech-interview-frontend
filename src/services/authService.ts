@@ -1,8 +1,17 @@
 import type { LoginDto, UserSessionDto } from "../types/auth";
-import { API_BASE_URL as API_ROOT, ApiError, throwIfNotOk } from "./apiClient";
+import {
+  API_BASE_URL as API_ROOT,
+  ApiError,
+  getErrorMessage,
+  throwIfNotOk,
+} from "./apiClient";
 
 const API_BASE_URL = `${API_ROOT}/auth`;
 
+// Deliberately does NOT use throwIfNotOk: a 401 here means "wrong credentials", not "your
+// session expired" — there is no session yet to expire. Using throwIfNotOk would trigger the
+// same global unauthorized handler as an expired session and incorrectly show the "session
+// expired" message on top of a plain login failure.
 export const login = async (dto: LoginDto): Promise<UserSessionDto> => {
   const response = await fetch(`${API_BASE_URL}/login`, {
     method: "POST",
@@ -11,7 +20,10 @@ export const login = async (dto: LoginDto): Promise<UserSessionDto> => {
     body: JSON.stringify(dto),
   });
 
-  await throwIfNotOk(response);
+  if (!response.ok) {
+    const message = await getErrorMessage(response);
+    throw new ApiError(message, response.status);
+  }
 
   return response.json();
 };
