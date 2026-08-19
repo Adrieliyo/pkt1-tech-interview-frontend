@@ -5,6 +5,7 @@ import { AuthenticatedLayout } from "./layouts/AuthenticatedLayout";
 import { LoginPage } from "../features/auth/LoginPage";
 import { HomePage } from "../features/home/HomePage";
 import ShipmentList from "../features/shipments/ShipmentList";
+import BranchList from "../features/branches/BranchList";
 
 const router = createBrowserRouter([
   {
@@ -25,6 +26,10 @@ const router = createBrowserRouter([
           {
             path: "shipments",
             element: <ShipmentList />,
+          },
+          {
+            path: "branches",
+            element: <BranchList />,
           },
         ],
       },

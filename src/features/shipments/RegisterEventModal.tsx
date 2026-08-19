@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { X } from "lucide-react";
+import { RequiredMark } from "../../components/RequiredMark";
 import type { ShipmentDto } from "../../types/shipment";
 import type {
   RegisterableEventType,
@@ -181,7 +182,8 @@ export function RegisterEventModal({
           {requiresDriver ? (
             <div>
               <label className="mb-2 block text-sm font-medium text-slate-700">
-                Conductor (requerido)
+                Conductor
+                <RequiredMark />
               </label>
 
               {!canPickDriver ? (
@@ -281,6 +283,7 @@ export function RegisterEventModal({
           <div>
             <label className="mb-2 block text-sm font-medium text-slate-700">
               Fecha y hora del evento
+              <RequiredMark />
             </label>
             <input
               type="datetime-local"

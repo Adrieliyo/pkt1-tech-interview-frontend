@@ -35,7 +35,7 @@ export interface SidebarModule {
 
 export const SIDEBAR_MODULES: SidebarModule[] = [
   { id: "shipments", label: "Envíos", href: "/shipments" },
-  { id: "branches", label: "Sucursales", href: null },
+  { id: "branches", label: "Sucursales", href: "/branches" },
   { id: "customers", label: "Clientes", href: null },
   { id: "employees", label: "Empleados", href: null },
   { id: "orders", label: "Órdenes", href: null },
@@ -51,8 +51,10 @@ export const SIDEBAR_MODULES_BY_ROLE: Record<Role, ModuleId[]> = {
     "orders",
     "vehicles",
   ],
-  BranchManager: ["shipments"],
-  Operator: ["shipments"],
+  // BranchController allows BranchManager + Operator to read Branches (GetBranches/GetBranchById)
+  // — see specs/003-branches-module/research.md Decision 1.
+  BranchManager: ["shipments", "branches"],
+  Operator: ["shipments", "branches"],
   WarehouseStaff: ["shipments"],
   Driver: [],
 };
@@ -74,5 +76,25 @@ export function canManageShipments(role: Role): boolean {
  * shipment event but cannot look up a driver by name — they must enter an employee ID manually.
  */
 export function canViewEmployees(role: Role): boolean {
+  return role === "BranchManager" || role === "SuperAdmin";
+}
+
+/**
+ * Mirrors BranchController's per-action `[Authorize]` attributes (backend repo): GET (list and
+ * detail) allows BranchManager and Operator (+ SuperAdmin via the same bypass as
+ * canManageShipments/canViewEmployees).
+ */
+export function canViewBranches(role: Role): boolean {
+  return (
+    role === "BranchManager" || role === "Operator" || role === "SuperAdmin"
+  );
+}
+
+/**
+ * Mirrors BranchController's POST/PUT/DELETE `[Authorize(Roles = Roles.BranchManager)]` — only
+ * BranchManager (+ SuperAdmin bypass) can create, edit, or deactivate/reactivate a branch.
+ * Operator has read-only access (canViewBranches) but not this.
+ */
+export function canManageBranches(role: Role): boolean {
   return role === "BranchManager" || role === "SuperAdmin";
 }

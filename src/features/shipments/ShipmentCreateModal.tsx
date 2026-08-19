@@ -1,4 +1,5 @@
 import { X } from "lucide-react";
+import { RequiredMark } from "../../components/RequiredMark";
 
 type ShipmentCreateModalProps = {
   isOpen: boolean;
@@ -49,6 +50,7 @@ export function ShipmentCreateModal({
           <div>
             <label className="mb-2 block text-sm font-medium text-slate-700">
               Nombre del destinatario
+              <RequiredMark />
             </label>
             <input
               type="text"
